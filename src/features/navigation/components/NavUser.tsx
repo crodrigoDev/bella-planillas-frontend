@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/sidebar";
 import type { NavigationUser } from "@/features/navigation/types/navigation.types";
 import { Spinner } from "@/components/ui/spinner";
+import { getRolLabel } from "@/lib/roles.config";
 
 interface NavUserProps {
   user: NavigationUser;
@@ -62,7 +63,7 @@ export default function NavUser({
             <span className="grid flex-1 text-left leading-tight">
               <span className="truncate font-medium">{user.name}</span>
               <span className="truncate text-xs text-muted-foreground">
-                {user.rol === "RRHH" && "Recursos Humanos"}
+                {getRolLabel(user.rol)}
               </span>
             </span>
 

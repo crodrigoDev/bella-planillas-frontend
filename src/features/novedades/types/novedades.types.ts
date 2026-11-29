@@ -2,6 +2,7 @@ import type {
   CrearNovedadPlanillaDto,
   ResolverNovedadPlanillaDto,
 } from "@jyp/shared-contracts";
+import type { PaginationMeta } from "@/lib/api/types/api.types";
 
 /** Tipos admitidos para una novedad de planilla */
 export type TipoNovedad = CrearNovedadPlanillaDto["tipo"];
@@ -38,4 +39,32 @@ export interface NovedadPlanilla {
 export interface NovedadesFilters {
   empleadoId: string;
   periodo: string;
+}
+
+/** Fila devuelta por el listado global paginado de novedades */
+export interface NovedadGlobal {
+  id: string;
+  empleado_id: string;
+  colaborador: string;
+  periodo: string;
+  tipo: TipoNovedad;
+  monto: string;
+  estado: EstadoNovedad;
+  motivo: string;
+  created_at: string;
+}
+
+/** Filtros del listado global de novedades */
+export interface NovedadesGlobalesFilters {
+  periodo?: string;
+  empleado_id?: string;
+  estado?: EstadoNovedad;
+  page: number;
+  limit: number;
+}
+
+/** Página del listado global de novedades con su paginación */
+export interface NovedadesGlobalesPage {
+  items: NovedadGlobal[];
+  pagination: PaginationMeta;
 }

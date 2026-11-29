@@ -5,9 +5,15 @@ import type {
 import { isAxiosError } from "axios";
 
 import { protectedHttpClient } from "@/lib/api/protectedHttpClient";
-import type { ApiResponse } from "@/lib/api/types/api.types";
+import type {
+  ApiResponse,
+  PaginationApiResponse,
+} from "@/lib/api/types/api.types";
 import type {
   NovedadesFilters,
+  NovedadesGlobalesFilters,
+  NovedadesGlobalesPage,
+  NovedadGlobal,
   NovedadPlanilla,
 } from "../types/novedades.types";
 
@@ -22,6 +28,32 @@ const DETAIL_REGISTRO_DUPLICADO = "Ya existe un registro con estos datos únicos
  * Agrupa las operaciones de novedades de planilla que se comunican al backend
  */
 export const novedadesService = {
+  /**
+   * Lista las novedades de un mes de todos los colaboradores de forma paginada
+   */
+  listarGlobales: async (
+    filters: NovedadesGlobalesFilters,
+  ): Promise<NovedadesGlobalesPage> => {
+    const response = await protectedHttpClient.get<
+      PaginationApiResponse<NovedadGlobal>
+    >(BASE_URL, {
+      params: {
+        periodo: filters.periodo || undefined,
+        empleado_id: filters.empleado_id || undefined,
+        estado: filters.estado || undefined,
+        page: filters.page,
+        limit: filters.limit,
+      },
+    });
+
+    const { total, page, limit, totalPages } = response.data.meta;
+
+    return {
+      items: response.data.data,
+      pagination: { total, page, limit, totalPages },
+    };
+  },
+
   /**
    * Lista las novedades de un colaborador en un período
    */

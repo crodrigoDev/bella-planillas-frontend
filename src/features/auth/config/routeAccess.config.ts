@@ -30,7 +30,7 @@ const ROUTE_ROLES: Readonly<Record<string, readonly AuthRol[] | null>> = {
   [ROUTE_PATHS.asistencia.editarJornada]: [RRHH],
   [ROUTE_PATHS.asistencia.marcaciones]: [RRHH],
   [ROUTE_PATHS.asistencia.importarMarcaciones]: [RRHH],
-  [ROUTE_PATHS.asistencia.cierreMensual]: [RRHH],
+  [ROUTE_PATHS.asistencia.cierreMensual]: [RRHH, CONTADOR],
   [ROUTE_PATHS.asistencia.calendario]: [RRHH],
   // Auditoría queda solo para RRHH por ahora
   [ROUTE_PATHS.auditoria]: [RRHH],
@@ -38,6 +38,9 @@ const ROUTE_ROLES: Readonly<Record<string, readonly AuthRol[] | null>> = {
   [ROUTE_PATHS.nomina.planillas]: [CONTADOR],
   [ROUTE_PATHS.nomina.detallePlanilla]: [CONTADOR],
   [ROUTE_PATHS.nomina.novedades]: [CONTADOR],
+  [ROUTE_PATHS.nomina.adelantos]: [CONTADOR],
+  [ROUTE_PATHS.nomina.colaboradores]: [CONTADOR],
+  [ROUTE_PATHS.nomina.datosColaborador]: [CONTADOR],
   [ROUTE_PATHS.nomina.exportaciones]: [CONTADOR],
 };
 

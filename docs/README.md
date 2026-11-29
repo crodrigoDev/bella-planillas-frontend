@@ -46,7 +46,7 @@ Cada pieza es una subsección `##` de su archivo, con este formato:
 | Archivo | Piezas |
 | --- | --- |
 | [hooks.md](hooks.md) | [useCatalogo](hooks.md#usecatalogo) · [useDebouncedCallback](hooks.md#usedebouncedcallback) · [useMutationConAviso](hooks.md#usemutationconaviso) · [usePaginacionLocal](hooks.md#usepaginacionlocal) · [usePaginacionUrl](hooks.md#usepaginacionurl) · [usePaginacionServidor](hooks.md#usepaginacionservidor) · [use-mobile.ts](hooks.md#use-mobilets) |
-| [lib.md](lib.md) | [format.utils.ts](lib.md#formatutilsts) · [date.utils.ts](lib.md#dateutilsts) · [periodo.utils.ts](lib.md#periodoutilsts) · [catalogos.utils.ts](lib.md#catalogosutilsts) · [pagination.utils.ts](lib.md#paginationutilsts) · [urlParams.utils.ts](lib.md#urlparamsutilsts) · [archivo.utils.ts](lib.md#archivoutilsts) · [zodMessages.utils.ts](lib.md#zodmessagesutilsts) · [personas.config.ts](lib.md#personasconfigts) · [queryKeys.config.ts](lib.md#querykeysconfigts) · [apiError.utils.ts](lib.md#apierrorutilsts) · [Clientes HTTP](lib.md#clientes-http) · [utils.ts](lib.md#utilsts) |
+| [lib.md](lib.md) | [format.utils.ts](lib.md#formatutilsts) · [date.utils.ts](lib.md#dateutilsts) · [periodo.utils.ts](lib.md#periodoutilsts) · [catalogos.utils.ts](lib.md#catalogosutilsts) · [pagination.utils.ts](lib.md#paginationutilsts) · [urlParams.utils.ts](lib.md#urlparamsutilsts) · [archivo.utils.ts](lib.md#archivoutilsts) · [zodMessages.utils.ts](lib.md#zodmessagesutilsts) · [personas.config.ts](lib.md#personasconfigts) · [roles.config.ts](lib.md#rolesconfigts) · [queryKeys.config.ts](lib.md#querykeysconfigts) · [apiError.utils.ts](lib.md#apierrorutilsts) · [Clientes HTTP](lib.md#clientes-http) · [utils.ts](lib.md#utilsts) |
 
 ## ¿Qué uso para...?
 

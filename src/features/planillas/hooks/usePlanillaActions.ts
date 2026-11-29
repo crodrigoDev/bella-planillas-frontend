@@ -6,6 +6,7 @@ import { useMutationConAviso } from "@/hooks/useMutationConAviso";
 import { getApiErrorMessage } from "@/lib/api/apiError.utils";
 import { descargarArchivo } from "@/lib/archivo.utils";
 import { planillasService } from "../services/planillas.service";
+import type { DeclararPlanillaDto } from "../types/planillas.types";
 import { planillasKey } from "./usePlanillas";
 
 /**
@@ -15,7 +16,26 @@ export function useValidarPlanilla(id: string) {
   return useMutationConAviso({
     mutationFn: (dto: CongelarPlanillaDto) => planillasService.validar(id, dto),
     successMessage: "La planilla se validó correctamente.",
-    invalidate: [planillasKey.lists(), planillasKey.detail(id)],
+    invalidate: [
+      planillasKey.lists(),
+      planillasKey.detail(id),
+      planillasKey.validadasAll(),
+    ],
+  });
+}
+
+/**
+ * Declara una planilla validada, muestra un aviso y refresca listado y detalle
+ */
+export function useDeclararPlanilla(id: string) {
+  return useMutationConAviso({
+    mutationFn: (dto: DeclararPlanillaDto) => planillasService.declarar(id, dto),
+    successMessage: "La planilla se declaró correctamente.",
+    invalidate: [
+      planillasKey.lists(),
+      planillasKey.detail(id),
+      planillasKey.validadasAll(),
+    ],
   });
 }
 

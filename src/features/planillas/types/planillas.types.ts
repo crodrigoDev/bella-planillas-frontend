@@ -40,6 +40,8 @@ export interface PlanillaDetalle {
   comentarios: string | null;
   validado_por: string | null;
   validado_en: string | null;
+  declarado_por?: string | null;
+  declarado_en?: string | null;
   created_at: string;
   updated_at: string;
   tasa_afp_aplicada: string | null;
@@ -69,6 +71,12 @@ export interface PlanillaDetalle {
   total_ingresos: string;
   total_descuentos: string;
   neto_a_pagar: string;
+}
+
+/** Datos requeridos para declarar una planilla validada */
+export interface DeclararPlanillaDto {
+  version: number;
+  motivo?: string;
 }
 
 /** Filtros del listado mensual de planillas */
