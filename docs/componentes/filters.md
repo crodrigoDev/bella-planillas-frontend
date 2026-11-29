@@ -117,6 +117,7 @@ los meses futuros y, si se indica `periodoMinimo`, los anteriores a esa fecha.
 | `periodo` | `string` | Mes mostrado (`YYYY-MM`) |
 | `onChange` | `(periodo: string) => void` | Recibe el nuevo mes `YYYY-MM` |
 | `periodoMinimo` | `string?` | Primer mes seleccionable (`YYYY-MM`) |
+| `permitirFuturos` | `boolean?` | Permite avanzar más allá del mes actual (por defecto `false`) |
 
 ```tsx
 <SelectorMes periodo={filters.periodo} onChange={onPeriodoChange} />
