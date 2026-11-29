@@ -16,12 +16,14 @@ const formatHoras = (horas: string): string => `${Number(horas)} h`;
 
 /** Acciones que se abren desde la columna "Acciones" de una fila */
 export interface CierreMensualAcciones {
+  /** En solo lectura se ocultan las acciones y los enlaces a la ficha de RRHH */
+  soloLectura?: boolean;
   /** Resumen pendiente: se aprueba el mes de la fila */
-  onAprobar: (incidencia: Incidencia) => void;
+  onAprobar?: (incidencia: Incidencia) => void;
   /** Resumen pendiente: se rechaza el mes de la fila */
-  onRechazar: (incidencia: Incidencia) => void;
+  onRechazar?: (incidencia: Incidencia) => void;
   /** Resumen aprobado o rechazado: se vuelve a dejar pendiente */
-  onReabrir: (incidencia: Incidencia) => void;
+  onReabrir?: (incidencia: Incidencia) => void;
 }
 
 /**
@@ -30,11 +32,12 @@ export interface CierreMensualAcciones {
  * @param acciones - Qué hacer con la fila cuando se pulsa Aprobar, Rechazar o Reabrir
  */
 export const getCierreMensualColumns = ({
+  soloLectura = false,
   onAprobar,
   onRechazar,
   onReabrir,
-}: CierreMensualAcciones) =>
-  columnHelper.columns([
+}: CierreMensualAcciones) => {
+  const baseColumns = [
     columnHelper.display({
       id: "colaborador",
       header: "Colaborador",
@@ -44,12 +47,16 @@ export const getCierreMensualColumns = ({
 
         return (
           <div className="flex min-w-0 flex-col">
-            <Link
-              to={`${buildEmpleadoPath(empleado_id, "asistencia")}?periodo=${periodo}`}
-              className="font-medium hover:underline"
-            >
-              {colaborador}
-            </Link>
+            {soloLectura ? (
+              <span className="font-medium">{colaborador}</span>
+            ) : (
+              <Link
+                to={`${buildEmpleadoPath(empleado_id, "asistencia")}?periodo=${periodo}`}
+                className="font-medium hover:underline"
+              >
+                {colaborador}
+              </Link>
+            )}
             <span className="truncate text-xs text-muted-foreground">
               {nro_documento}
             </span>
@@ -96,6 +103,14 @@ export const getCierreMensualColumns = ({
         );
       },
     }),
+  ];
+
+  if (soloLectura) {
+    return columnHelper.columns(baseColumns);
+  }
+
+  return columnHelper.columns([
+    ...baseColumns,
     columnHelper.display({
       id: "acciones",
       header: "Acciones",
@@ -113,14 +128,14 @@ export const getCierreMensualColumns = ({
                   label="Aprobar"
                   icon={CheckIcon}
                   tone="success"
-                  onClick={() => onAprobar(row.original)}
+                  onClick={() => onAprobar?.(row.original)}
                   disabledReason={acciones.aprobar ?? undefined}
                 />
                 <AccionButton
                   label="Rechazar"
                   icon={XIcon}
                   tone="danger"
-                  onClick={() => onRechazar(row.original)}
+                  onClick={() => onRechazar?.(row.original)}
                   disabledReason={acciones.rechazar ?? undefined}
                 />
               </>
@@ -130,7 +145,7 @@ export const getCierreMensualColumns = ({
                 label="Reabrir"
                 icon={RotateCcwIcon}
                 tone="info"
-                onClick={() => onReabrir(row.original)}
+                onClick={() => onReabrir?.(row.original)}
                 disabledReason={acciones.reabrir ?? undefined}
               />
             )}
@@ -139,3 +154,4 @@ export const getCierreMensualColumns = ({
       },
     }),
   ]);
+};

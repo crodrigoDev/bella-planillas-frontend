@@ -5,9 +5,10 @@ import { catalogosService } from "../services/catalogos.service";
 const ORGANIZACION_STALE_TIME = 5 * 60_000;
 
 /** Obtiene las áreas activas para filtros y selectores */
-export function useAreasCatalogo() {
+export function useAreasCatalogo(enabled = true) {
   return useCatalogo(["areas"], () => catalogosService.listAreas(), {
     staleTime: ORGANIZACION_STALE_TIME,
+    enabled,
   });
 }
 
