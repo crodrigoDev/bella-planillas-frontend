@@ -19,17 +19,21 @@ import { useDatosFinancierosEmpleado } from "../hooks/useDatosFinancieros";
 
 interface DatosFinancierosEmpleadoProps {
   empleadoId: string;
+  /** Oculta acciones de registro y enlaces de edición hacia RRHH */
+  soloLectura?: boolean;
 }
 
 /**
  * Pestaña Datos financieros de la ficha: pensiones, sueldo, cuentas y salud
  *
  * @remarks
- * Si todavía no hay datos, ofrece registrarlos. El backend ya envía los números de cuenta, CCI y CUSPP enmascarados; aquí
- * solo se muestran con `maskEnd`, nunca completos.
+ * Si todavía no hay datos, ofrece registrarlos salvo en modo solo lectura. El
+ * backend ya envía los números de cuenta, CCI y CUSPP enmascarados; aquí solo
+ * se muestran con `maskEnd`, nunca completos.
  */
 export function DatosFinancierosEmpleado({
   empleadoId,
+  soloLectura = false,
 }: DatosFinancierosEmpleadoProps) {
   const { data, isLoading, error, refetch } =
     useDatosFinancierosEmpleado(empleadoId);
@@ -41,8 +45,12 @@ export function DatosFinancierosEmpleado({
         error={error}
         onRetry={() => refetch()}
         isEmpty={!data}
-        emptyTitle="Sin datos financieros"
-        emptyDescription="Este empleado todavía no tiene datos financieros registrados."
+        emptyTitle={soloLectura ? "Sin datos de pago" : "Sin datos financieros"}
+        emptyDescription={
+          soloLectura
+            ? "Este colaborador todavía no tiene datos de pago registrados. Pídeselos a Recursos Humanos."
+            : "Este empleado todavía no tiene datos financieros registrados."
+        }
       >
         {data && (
           <FormSection
@@ -123,7 +131,7 @@ export function DatosFinancierosEmpleado({
       </DetalleTabEstado>
 
       {/* Editar está en el menú Editar de la cabecera; aquí solo se ofrece el primer registro */}
-      {!isLoading && !error && !data && (
+      {!soloLectura && !isLoading && !error && !data && (
         <div className="flex justify-center">
           <Button
             variant="outline"
