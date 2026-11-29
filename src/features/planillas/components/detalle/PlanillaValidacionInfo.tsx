@@ -1,6 +1,6 @@
-import { CircleCheckIcon, InfoIcon } from "lucide-react";
+import { CircleCheckIcon, InfoIcon, LockIcon } from "lucide-react";
 
-import { formatDate } from "@/lib/format.utils";
+import { formatFechaHoraLima } from "@/lib/date.utils";
 import type { PlanillaDetalle } from "../../types/planillas.types";
 import { esPlanillaValidable } from "../../utils/planillas.utils";
 
@@ -9,12 +9,35 @@ interface PlanillaValidacionInfoProps {
 }
 
 /**
- * Aviso de validación de una planilla: cuándo se validó y con qué motivo, o el
- * recordatorio de revisar los montos mientras sigue abierta
+ * Aviso de validación o declaración de una planilla: cuándo se validó/declaró
+ * y con qué comentarios, o el recordatorio de revisar los montos mientras sigue abierta
  */
 export function PlanillaValidacionInfo({
   planilla,
 }: PlanillaValidacionInfoProps) {
+  if (planilla.estado === "DECLARADO" || planilla.declarado_en) {
+    return (
+      <div className="space-y-1 rounded-lg border bg-muted/40 p-4">
+        <p className="flex items-center gap-2 text-sm font-medium">
+          <LockIcon className="size-4 text-info" aria-hidden="true" />
+          {planilla.declarado_en
+            ? `Declarada el ${formatFechaHoraLima(planilla.declarado_en)}`
+            : "Planilla declarada"}
+        </p>
+        {planilla.validado_en && (
+          <p className="text-sm text-muted-foreground">
+            Validada el {formatFechaHoraLima(planilla.validado_en)}
+          </p>
+        )}
+        {planilla.comentarios && (
+          <p className="whitespace-pre-line text-sm text-muted-foreground">
+            Comentarios: {planilla.comentarios}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   if (planilla.validado_en) {
     return (
       <div className="rounded-lg border bg-muted/40 p-4">
@@ -23,7 +46,7 @@ export function PlanillaValidacionInfo({
             className="size-4 text-success"
             aria-hidden="true"
           />
-          Validada el {formatDate(planilla.validado_en)}
+          Validada el {formatFechaHoraLima(planilla.validado_en)}
         </p>
         {planilla.comentarios && (
           <p className="mt-1 text-sm text-muted-foreground">

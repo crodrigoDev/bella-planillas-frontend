@@ -8,14 +8,21 @@ import { EmptyState } from "@/components/feedback/EmptyState";
 import { ErrorAlert } from "@/components/feedback/ErrorAlert";
 import { PageHeader } from "@/components/page/PageHeader";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { AvanceGeneracion } from "@/features/planillas/components/generacion/AvanceGeneracion";
 import { GenerarPlanillasModal } from "@/features/planillas/components/generacion/GenerarPlanillasModal";
 import { PlanillasToolbar } from "@/features/planillas/components/listado/PlanillasToolbar";
+import { DeclararMesModal } from "@/features/planillas/components/modals/DeclararMesModal";
 import {
   getNombrePlanilla,
   getPlanillasColumns,
 } from "@/features/planillas/config/planillas.columns";
 import { PLANILLAS_LIMIT_OPTIONS } from "@/features/planillas/config/planillas.config";
+import { useValidadasMes } from "@/features/planillas/hooks/useDeclararMes";
 import { usePlanillas } from "@/features/planillas/hooks/usePlanillas";
 import { usePlanillasFilters } from "@/features/planillas/hooks/usePlanillasFilters";
 import type { PlanillaResumen } from "@/features/planillas/types/planillas.types";
@@ -30,6 +37,7 @@ const NO_PLANILLAS: PlanillaResumen[] = [];
 export default function PlanillasPage() {
   const navigate = useNavigate();
   const [modalGenerarAbierto, setModalGenerarAbierto] = useState(false);
+  const [modalDeclararAbierto, setModalDeclararAbierto] = useState(false);
   const {
     filters,
     trabajo,
@@ -42,6 +50,21 @@ export default function PlanillasPage() {
 
   const { data, isLoading, isFetching, isPlaceholderData, error, refetch } =
     usePlanillas(filters);
+  const validadasMes = useValidadasMes(filters.periodo);
+  const validadas = validadasMes.data ?? NO_PLANILLAS;
+  const totalValidadas = validadas.length;
+  const errorValidadas = validadasMes.isError;
+  const consultandoValidadas =
+    validadasMes.isLoading || validadasMes.isFetching;
+  const deshabilitarDeclararMes =
+    consultandoValidadas || (!errorValidadas && totalValidadas === 0);
+  const tooltipDeclararMes = consultandoValidadas
+    ? "Consultando las planillas validadas del mes…"
+    : errorValidadas
+      ? "No se pudo consultar las planillas validadas del mes."
+      : totalValidadas === 0
+        ? "No hay planillas validadas en este mes."
+        : null;
 
   const { pagination, onPaginationChange } = usePaginacionServidor({
     page: filters.page,
@@ -77,8 +100,33 @@ export default function PlanillasPage() {
       <PageHeader
         id="planillas-title"
         title="Planillas"
-        description="Genera, revisa y valida la planilla mensual de cada colaborador."
-        action={generarPlanillasButton}
+        description="Genera, revisa, valida y declara la planilla mensual de cada colaborador."
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <Tooltip>
+              {/* El span permite mostrar el tooltip aunque el botón esté deshabilitado */}
+              <TooltipTrigger render={<span />}>
+                <Button
+                  variant="outline"
+                  disabled={deshabilitarDeclararMes}
+                  onClick={() => {
+                    if (errorValidadas) {
+                      void validadasMes.refetch();
+                      return;
+                    }
+                    setModalDeclararAbierto(true);
+                  }}
+                >
+                  Declarar validadas del mes
+                </Button>
+              </TooltipTrigger>
+              {tooltipDeclararMes && (
+                <TooltipContent>{tooltipDeclararMes}</TooltipContent>
+              )}
+            </Tooltip>
+            {generarPlanillasButton}
+          </div>
+        }
       />
 
       <PlanillasToolbar
@@ -132,6 +180,13 @@ export default function PlanillasPage() {
         onOpenChange={setModalGenerarAbierto}
         periodoInicial={filters.periodo}
         onGenerada={(trabajoId, periodo) => setTrabajo(trabajoId, periodo)}
+      />
+
+      <DeclararMesModal
+        open={modalDeclararAbierto}
+        onOpenChange={setModalDeclararAbierto}
+        periodo={filters.periodo}
+        validadas={validadas}
       />
     </section>
   );
