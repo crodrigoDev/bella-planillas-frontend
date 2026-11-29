@@ -1,4 +1,5 @@
 import {
+  Banknote,
   Briefcase,
   Building2,
   CalendarCheck,
@@ -51,6 +52,11 @@ export const SIDEBAR_ITEMS = [
         label: "Solicitudes",
         to: ROUTE_PATHS.gestionPersonal.solicitudes,
         icon: ClipboardList,
+      },
+      {
+        label: "Colaboradores",
+        to: ROUTE_PATHS.nomina.colaboradores,
+        icon: Users,
       },
     ],
   },
@@ -112,6 +118,11 @@ export const SIDEBAR_ITEMS = [
         label: "Novedades",
         to: ROUTE_PATHS.nomina.novedades,
         icon: FilePlus2,
+      },
+      {
+        label: "Adelantos por pagar",
+        to: ROUTE_PATHS.nomina.adelantos,
+        icon: Banknote,
       },
       {
         label: "Exportaciones",

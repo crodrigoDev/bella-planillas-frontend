@@ -372,6 +372,39 @@ export const router = createBrowserRouter([
             ],
           },
           {
+            element: <RoleRoute path={ROUTE_PATHS.nomina.adelantos} />,
+            children: [
+              {
+                path: ROUTE_PATHS.nomina.adelantos,
+                lazy: lazyPage(
+                  () => import("@/pages/nomina/AdelantosPage"),
+                ),
+              },
+            ],
+          },
+          {
+            element: <RoleRoute path={ROUTE_PATHS.nomina.colaboradores} />,
+            children: [
+              {
+                path: ROUTE_PATHS.nomina.colaboradores,
+                lazy: lazyPage(
+                  () => import("@/pages/nomina/ColaboradoresPage"),
+                ),
+              },
+            ],
+          },
+          {
+            element: <RoleRoute path={ROUTE_PATHS.nomina.datosColaborador} />,
+            children: [
+              {
+                path: ROUTE_PATHS.nomina.datosColaborador,
+                lazy: lazyPage(
+                  () => import("@/pages/nomina/DatosColaboradorPage"),
+                ),
+              },
+            ],
+          },
+          {
             element: <RoleRoute path={ROUTE_PATHS.nomina.exportaciones} />,
             children: [
               {
