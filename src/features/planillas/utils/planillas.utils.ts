@@ -42,6 +42,10 @@ const readBoolean = (
 export const esPlanillaValidable = (estado: EstadoPlanilla): boolean =>
   estado === "ABIERTO";
 
+/** Indica si una planilla está validada y lista para declararse */
+export const esPlanillaDeclarable = (estado: EstadoPlanilla): boolean =>
+  estado === "CONGELADO";
+
 /** Indica si la planilla ya cuenta con boleta disponible para descargar */
 export const tieneBoleta = (estado: EstadoPlanilla): boolean =>
   estado === "CONGELADO" || estado === "DECLARADO";

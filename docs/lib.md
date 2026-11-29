@@ -185,6 +185,16 @@ value={getOptionLabel(SEXO_OPTIONS, empleado.sexo)}
 [`src/features/empleados/components/detalle/EmpleadoDetalleDatos.tsx`](../src/features/empleados/components/detalle/EmpleadoDetalleDatos.tsx). Como opciones de
 un selector: `options={SEXO_OPTIONS}` en `DerechohabienteCampos.tsx`.
 
+## roles.config.ts
+
+`getRolLabel(rol)` devuelve la etiqueta legible de un rol (`RRHH` → `"Recursos Humanos"`, `CONTADOR` → `"Contador"`...). Si llega uno desconocido, lo devuelve tal cual.
+
+```tsx
+{getRolLabel(user.rol)}
+```
+
+[`src/features/navigation/components/NavUser.tsx`](../src/features/navigation/components/NavUser.tsx). Otros usos: `CuentaCard.tsx`.
+
 ## queryKeys.config.ts
 
 `ROOT_KEYS`: las raíces de caché que más de una feature necesita invalidar
@@ -201,6 +211,10 @@ su raíz (`empleadosKey.all = ROOT_KEYS.empleados`).
 | `ROOT_KEYS.jornadas` | `["jornadas"]` | `jornadasKey`; áreas la invalida |
 | `ROOT_KEYS.contratos` | `["contratos"]` | `contratosKey`; áreas y cargos la invalidan |
 | `ROOT_KEYS.dashboard` | `["dashboard"]` | `dashboardKey`; áreas y cargos la invalidan |
+| `ROOT_KEYS.planillas` | `["planillas"]` | `planillasKey` |
+| `ROOT_KEYS.desembolsos` | `["desembolsos"]` | `desembolsosKey` |
+| `ROOT_KEYS.novedades` | `["novedades"]` | `novedadesKey` |
+| `ROOT_KEYS.exportaciones` | `["exportaciones"]` | `exportacionesKey` |
 
 ```ts
 invalidate: [derechohabientesKey.all, ROOT_KEYS.empleados],

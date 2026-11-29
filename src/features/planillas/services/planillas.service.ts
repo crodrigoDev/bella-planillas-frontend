@@ -13,6 +13,7 @@ import type {
 } from "@/lib/api/types/api.types";
 import { extraerNombreArchivo } from "@/lib/archivo.utils";
 import type {
+  DeclararPlanillaDto,
   PlanillaDetalle,
   PlanillaResumen,
   PlanillasFilters,
@@ -26,6 +27,12 @@ const BASE_URL = "/nomina/planillas";
 /** Mensaje amigable cuando faltan las variables de empresa requeridas para validar */
 const MENSAJE_EMPRESA_INCOMPLETA =
   "Faltan los datos de la empresa (razón social, RUC y dirección). Pide al administrador que los registre antes de validar.";
+
+const MENSAJE_SOLO_DECLARAR_VALIDADA =
+  "Solo se puede declarar una planilla validada.";
+
+const MENSAJE_DECLARACION_NO_VIGENTE =
+  "No se pudo declarar: la validación de esta planilla o la asistencia del mes ya no están vigentes. Revisa la asistencia del mes.";
 
 /** Metadatos del listado sin `totalPages`, que se calcula en el cliente */
 type ListMeta = ApiMeta & {
@@ -119,6 +126,37 @@ export const planillasService = {
           error.response.data.detail.includes("EMPRESA_DIRECCION"))
       ) {
         error.response.data.detail = MENSAJE_EMPRESA_INCOMPLETA;
+      }
+
+      throw error;
+    }
+  },
+
+  /**
+   * Declara de forma definitiva una planilla que ya fue validada
+   */
+  declarar: async (
+    id: string,
+    dto: DeclararPlanillaDto,
+  ): Promise<PlanillaDetalle> => {
+    try {
+      const response = await protectedHttpClient.post<
+        ApiResponse<PlanillaDetalle>
+      >(`${BASE_URL}/${id}/declarar`, dto);
+
+      return response.data.data;
+    } catch (error) {
+      if (
+        isAxiosError<{ detail?: unknown }>(error) &&
+        error.response?.status === 409 &&
+        typeof error.response.data?.detail === "string"
+      ) {
+        if (error.response.data.detail.includes("ya está cerrada")) {
+          // El bloqueo por cambios posteriores en la asistencia o en la validación llega como 409 "ya está cerrada"
+          error.response.data.detail = MENSAJE_DECLARACION_NO_VIGENTE;
+        } else if (error.response.data.detail.includes("congelada")) {
+          error.response.data.detail = MENSAJE_SOLO_DECLARAR_VALIDADA;
+        }
       }
 
       throw error;

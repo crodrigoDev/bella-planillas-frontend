@@ -15,6 +15,7 @@ export const ROOT_KEYS = {
   contratos: ["contratos"] as const,
   dashboard: ["dashboard"] as const,
   planillas: ["planillas"] as const,
+  desembolsos: ["desembolsos"] as const,
   novedades: ["novedades"] as const,
   exportaciones: ["exportaciones"] as const,
 };

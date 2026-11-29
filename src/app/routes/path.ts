@@ -48,6 +48,9 @@ export const ROUTE_PATHS = {
     planillas: "/planillas",
     detallePlanilla: "/planillas/:id",
     novedades: "/novedades",
+    adelantos: "/nomina/adelantos",
+    colaboradores: "/nomina/colaboradores",
+    datosColaborador: "/nomina/colaboradores/:id",
     exportaciones: "/exportaciones",
   },
 
@@ -127,3 +130,9 @@ export const buildNovedadesPath = ({
     ? `${ROUTE_PATHS.nomina.novedades}?${query}`
     : ROUTE_PATHS.nomina.novedades;
 };
+
+/**
+ * Arma la ruta de los datos financieros de un colaborador en el módulo de nómina
+ */
+export const buildDatosColaboradorPath = (id: string): string =>
+  `${ROUTE_PATHS.nomina.colaboradores}/${id}`;
