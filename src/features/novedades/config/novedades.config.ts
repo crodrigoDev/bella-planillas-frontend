@@ -51,6 +51,16 @@ export const ESTADO_NOVEDAD_TONE: Record<EstadoNovedad, StatusTone> = {
   ANULADO: "neutral",
 };
 
+/** Opciones del filtro de estado en el listado global de novedades */
+export const ESTADO_NOVEDAD_OPTIONS: SelectOption[] = (
+  [
+    "PENDIENTE",
+    "APROBADO",
+    "RECHAZADO",
+    "ANULADO",
+  ] as const satisfies readonly EstadoNovedad[]
+).map((value) => ({ value, label: ESTADO_NOVEDAD_LABELS[value] }));
+
 /** Indica si el tipo de novedad resta del pago (descuento) o suma (ingreso) */
 export const esDescuento = (tipo: TipoNovedad): boolean =>
   tipo !== "BONO_EXTRAORDINARIO_REMUNERATIVO";

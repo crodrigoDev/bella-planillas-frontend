@@ -1,20 +1,56 @@
 import { createColumnHelper } from "@tanstack/react-table";
-import { BanIcon, CheckIcon, XIcon, type LucideIcon } from "lucide-react";
+import {
+  BanIcon,
+  CheckIcon,
+  EyeIcon,
+  XIcon,
+  type LucideIcon,
+} from "lucide-react";
 
 import type { DataTableFeatures } from "@/components/data-table/dataTable.config";
 import type { StatusTone } from "@/components/feedback/statusTone.config";
 import { AccionButton } from "@/components/page/AccionButton";
 import { formatFechaHoraLima } from "@/lib/date.utils";
-import { formatCurrency } from "@/lib/format.utils";
+import { formatCurrency, toTitleCase } from "@/lib/format.utils";
 import { EstadoNovedadBadge } from "../components/EstadoNovedadBadge";
 import {
   getNaturalezaNovedad,
   TIPO_NOVEDAD_LABELS,
 } from "../config/novedades.config";
-import type { AccionNovedad, NovedadPlanilla } from "../types/novedades.types";
+import type {
+  AccionNovedad,
+  NovedadGlobal,
+  NovedadPlanilla,
+  TipoNovedad,
+} from "../types/novedades.types";
 import { getAccionesNovedad } from "../utils/novedades.utils";
 
 const columnHelper = createColumnHelper<DataTableFeatures, NovedadPlanilla>();
+const globalColumnHelper = createColumnHelper<
+  DataTableFeatures,
+  NovedadGlobal
+>();
+
+const renderTipoNovedad = (tipo: TipoNovedad) => (
+  <div className="flex flex-col">
+    <span className="font-medium">{TIPO_NOVEDAD_LABELS[tipo]}</span>
+    <span className="text-xs text-muted-foreground">
+      {getNaturalezaNovedad(tipo)}
+    </span>
+  </div>
+);
+
+const renderMontoNovedad = (monto: string) => (
+  <div className="text-right font-medium tabular-nums">
+    {formatCurrency(Number(monto))}
+  </div>
+);
+
+const renderRegistradaEn = (createdAt: string) => (
+  <span className="whitespace-nowrap text-muted-foreground">
+    {formatFechaHoraLima(createdAt)}
+  </span>
+);
 
 const ACCION_META: Record<
   AccionNovedad,
@@ -44,29 +80,12 @@ export const getNovedadesColumns = ({
     columnHelper.display({
       id: "tipo",
       header: "Tipo",
-      cell: ({ row }) => {
-        const novedad = row.original;
-
-        return (
-          <div className="flex flex-col">
-            <span className="font-medium">
-              {TIPO_NOVEDAD_LABELS[novedad.tipo]}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {getNaturalezaNovedad(novedad.tipo)}
-            </span>
-          </div>
-        );
-      },
+      cell: ({ row }) => renderTipoNovedad(row.original.tipo),
     }),
     columnHelper.display({
       id: "monto",
       header: () => <div className="text-right">Monto</div>,
-      cell: ({ row }) => (
-        <div className="text-right font-medium tabular-nums">
-          {formatCurrency(Number(row.original.monto))}
-        </div>
-      ),
+      cell: ({ row }) => renderMontoNovedad(row.original.monto),
     }),
     columnHelper.display({
       id: "motivo",
@@ -105,11 +124,7 @@ export const getNovedadesColumns = ({
     columnHelper.display({
       id: "registrada",
       header: "Registrada",
-      cell: ({ row }) => (
-        <span className="whitespace-nowrap text-muted-foreground">
-          {formatFechaHoraLima(row.original.created_at)}
-        </span>
-      ),
+      cell: ({ row }) => renderRegistradaEn(row.original.created_at),
     }),
   ];
 
@@ -150,3 +165,71 @@ export const getNovedadesColumns = ({
     }),
   ]);
 };
+
+/**
+ * Columnas de la tabla global de novedades del mes
+ */
+export const getNovedadesGlobalesColumns = ({
+  onRevisar,
+}: {
+  onRevisar: (novedad: NovedadGlobal) => void;
+}) =>
+  globalColumnHelper.columns([
+    globalColumnHelper.display({
+      id: "colaborador",
+      header: "Colaborador",
+      cell: ({ row }) => {
+        const nombre = toTitleCase(row.original.colaborador);
+
+        return (
+          <span title={nombre} className="block max-w-44 truncate font-medium">
+            {nombre}
+          </span>
+        );
+      },
+    }),
+    globalColumnHelper.display({
+      id: "tipo",
+      header: "Tipo",
+      cell: ({ row }) => (
+        <div className="max-w-44 whitespace-normal">
+          {renderTipoNovedad(row.original.tipo)}
+        </div>
+      ),
+    }),
+    globalColumnHelper.display({
+      id: "monto",
+      header: () => <div className="text-right">Monto</div>,
+      cell: ({ row }) => renderMontoNovedad(row.original.monto),
+    }),
+    globalColumnHelper.display({
+      id: "estado",
+      header: "Estado",
+      cell: ({ row }) => <EstadoNovedadBadge estado={row.original.estado} />,
+    }),
+    globalColumnHelper.display({
+      id: "motivo",
+      header: "Motivo",
+      cell: ({ row }) => (
+        <p
+          title={row.original.motivo}
+          className="line-clamp-2 max-w-48 whitespace-normal break-words"
+        >
+          {row.original.motivo}
+        </p>
+      ),
+    }),
+    globalColumnHelper.display({
+      id: "acciones",
+      header: () => <div className="text-right">Acciones</div>,
+      cell: ({ row }) => (
+        <div className="flex justify-end">
+          <AccionButton
+            label="Revisar"
+            icon={EyeIcon}
+            onClick={() => onRevisar(row.original)}
+          />
+        </div>
+      ),
+    }),
+  ]);

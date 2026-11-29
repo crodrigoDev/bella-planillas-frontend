@@ -1,45 +1,66 @@
-import { Link, useSearchParams } from "react-router-dom";
-
-import { buildPlanillaPath } from "@/app/routes/path";
-import { EmptyState } from "@/components/feedback/EmptyState";
-import { SelectorMes } from "@/components/filters/SelectorMes";
-import { ColaboradorSelect } from "@/components/form/ColaboradorSelect";
 import { PageHeader } from "@/components/page/PageHeader";
-import { Button } from "@/components/ui/button";
+import { NovedadesGlobalesTabla } from "@/features/novedades/components/NovedadesGlobalesTabla";
+import { NovedadesGlobalesToolbar } from "@/features/novedades/components/NovedadesGlobalesToolbar";
 import { NovedadesMes } from "@/features/novedades/components/NovedadesMes";
+import { useNovedadesGlobales } from "@/features/novedades/hooks/useNovedades";
+import { useNovedadesGlobalesFilters } from "@/features/novedades/hooks/useNovedadesGlobalesFilters";
+import type { NovedadGlobal } from "@/features/novedades/types/novedades.types";
 import { getNombrePlanilla } from "@/features/planillas/config/planillas.columns";
 import { useEmpleadosBusqueda } from "@/features/planillas/hooks/useEmpleadosOpciones";
 import { usePlanillas } from "@/features/planillas/hooks/usePlanillas";
 import { esPlanillaValidable } from "@/features/planillas/utils/planillas.utils";
-import {
-  formatPeriodo,
-  getPeriodoActual,
-  parsePeriodo,
-} from "@/lib/periodo.utils";
-import { applyParamChanges, parseUuid } from "@/lib/urlParams.utils";
+import { usePaginacionServidor } from "@/hooks/usePaginacionServidor";
+import { toTitleCase } from "@/lib/format.utils";
+import { formatPeriodo } from "@/lib/periodo.utils";
 
 const MOTIVO_NO_EDITABLE =
   "La planilla de este mes ya no está abierta; sus novedades no se pueden cambiar.";
 
 /**
- * Página para registrar y resolver novedades de planilla por colaborador y mes
+ * Página de novedades de planilla: lista global del mes y gestión por colaborador
  *
  * @remarks
- * Consulta las primeras 100 planillas del mes para saber si la del colaborador
- * ya existe y sigue abierta. Si el mes tiene más de 100 planillas o la
- * planilla aún no se calcula, permite operar y el servicio avisará si el mes
- * ya cerró.
+ * Abre con todas las novedades del mes paginadas. Al elegir un colaborador o
+ * pulsar "Revisar", muestra la sección del colaborador para registrar, aprobar,
+ * rechazar o anular novedades. Consulta las primeras 100 planillas del mes para
+ * saber si la del colaborador ya existe y sigue abierta.
  */
 export default function NovedadesPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const {
+    filters,
+    periodo,
+    empleadoId,
+    empleadoNombre,
+    hasActiveFilters,
+    setPeriodo,
+    setEstado,
+    setEmpleado,
+    setPage,
+    setLimit,
+    clearFilters,
+  } = useNovedadesGlobalesFilters();
+
   const { options, isLoading, isFetching, onSearchChange } =
     useEmpleadosBusqueda();
 
-  const periodo = parsePeriodo(searchParams.get("periodo")) ?? getPeriodoActual();
-  const empleadoId = parseUuid(searchParams.get("empleado_id"));
-  const empleadoNombre = empleadoId
-    ? searchParams.get("empleado")?.trim() || undefined
-    : undefined;
+  const {
+    data: globalesData,
+    isLoading: isGlobalesLoading,
+    isFetching: isGlobalesFetching,
+    isPlaceholderData: isGlobalesPlaceholder,
+    error: globalesError,
+    refetch: refetchGlobales,
+  } = useNovedadesGlobales(filters, { enabled: !empleadoId });
+
+  const { pagination, onPaginationChange } = usePaginacionServidor({
+    page: filters.page,
+    limit: filters.limit,
+    totalPages: isGlobalesPlaceholder
+      ? undefined
+      : globalesData?.pagination.totalPages,
+    setPage,
+    setLimit,
+  });
 
   const { data: planillasMes, isPlaceholderData: isPlanillasPlaceholder } =
     usePlanillas({
@@ -55,40 +76,30 @@ export default function NovedadesPage() {
         )
       : undefined;
 
-  const handlePeriodoChange = (nextPeriodo: string) => {
-    setSearchParams((current) =>
-      applyParamChanges(current, {
-        periodo: nextPeriodo === getPeriodoActual() ? undefined : nextPeriodo,
-      }),
-    );
-  };
-
   const handleEmpleadoChange = (value: string | undefined) => {
     if (!value) {
-      setSearchParams((current) =>
-        applyParamChanges(current, {
-          empleado_id: undefined,
-          empleado: undefined,
-        }),
-      );
+      setEmpleado(undefined);
       return;
     }
 
     const seleccionado = options.find((option) => option.value === value)?.label;
-    setSearchParams((current) =>
-      applyParamChanges(current, {
-        empleado_id: value,
-        empleado: seleccionado || undefined,
-      }),
-    );
+    setEmpleado(value, seleccionado);
   };
 
-  const nombreColaborador =
+  const handleRevisar = (novedad: NovedadGlobal) => {
+    setEmpleado(novedad.empleado_id, toTitleCase(novedad.colaborador));
+  };
+
+  const nombreConocido =
     (empleadoId &&
       options.find((option) => option.value === empleadoId)?.label) ||
     empleadoNombre ||
-    (planillaColaborador && getNombrePlanilla(planillaColaborador)) ||
-    "este colaborador";
+    (planillaColaborador ? getNombrePlanilla(planillaColaborador) : undefined);
+
+  const nombreColaborador = nombreConocido ?? "este colaborador";
+  const tituloNovedades = nombreConocido
+    ? `Novedades de ${nombreConocido} · ${formatPeriodo(periodo)}`
+    : `Novedades de ${formatPeriodo(periodo)}`;
 
   const editable = planillaColaborador
     ? esPlanillaValidable(planillaColaborador.estado)
@@ -102,51 +113,55 @@ export default function NovedadesPage() {
       <PageHeader
         id="novedades-title"
         title="Novedades de planilla"
-        description="Registra y resuelve bonos extraordinarios y descuentos de cada colaborador antes de calcular su planilla."
+        description="Consulta todas las novedades del mes o elige un colaborador para registrar y resolver bonos extraordinarios y descuentos."
       />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <SelectorMes periodo={periodo} onChange={handlePeriodoChange} />
-        <div className="w-full sm:w-72">
-          <ColaboradorSelect
-            ariaLabel="Colaborador"
-            placeholder="Elige o busca un colaborador"
-            value={empleadoId}
-            onChange={handleEmpleadoChange}
-            options={options}
-            isLoading={isLoading || isFetching}
-            onSearchChange={onSearchChange}
-            selectedLabel={empleadoNombre}
-          />
-        </div>
-        {planillaColaborador && (
-          <Button
-            variant="outline"
-            render={
-              <Link
-                to={buildPlanillaPath(planillaColaborador.id)}
-                state={{ nombre: getNombrePlanilla(planillaColaborador) }}
-              />
-            }
-          >
-            Ver planilla
-          </Button>
-        )}
-      </div>
+      <NovedadesGlobalesToolbar
+        periodo={periodo}
+        estado={filters.estado}
+        empleadoId={empleadoId}
+        empleadoNombre={empleadoNombre}
+        hasActiveFilters={hasActiveFilters}
+        empleados={options}
+        empleadosLoading={isLoading || isFetching}
+        planillaEnlace={
+          planillaColaborador
+            ? {
+                id: planillaColaborador.id,
+                nombre: getNombrePlanilla(planillaColaborador),
+              }
+            : undefined
+        }
+        onPeriodoChange={setPeriodo}
+        onEstadoChange={setEstado}
+        onEmpleadoChange={handleEmpleadoChange}
+        onEmpleadoSearchChange={onSearchChange}
+        onClearFilters={clearFilters}
+        onVolverATodas={() => setEmpleado(undefined)}
+      />
 
-      {!empleadoId ? (
-        <EmptyState
-          title="Elige un colaborador"
-          description="Las novedades se registran por colaborador y mes. Elige a quién quieres revisar."
-        />
-      ) : (
+      {empleadoId ? (
         <NovedadesMes
           empleadoId={empleadoId}
           periodo={periodo}
           nombre={nombreColaborador}
           editable={editable}
           motivoNoEditable={editable ? undefined : MOTIVO_NO_EDITABLE}
-          titulo={`Novedades de ${formatPeriodo(periodo)}`}
+          titulo={tituloNovedades}
+        />
+      ) : (
+        <NovedadesGlobalesTabla
+          periodo={periodo}
+          items={globalesData?.items}
+          total={globalesData?.pagination.total ?? 0}
+          pagination={pagination}
+          onPaginationChange={onPaginationChange}
+          isLoading={isGlobalesLoading}
+          isFetching={isGlobalesFetching}
+          hasActiveFilters={hasActiveFilters}
+          error={globalesError}
+          onRetry={() => refetchGlobales()}
+          onRevisar={handleRevisar}
         />
       )}
     </section>
