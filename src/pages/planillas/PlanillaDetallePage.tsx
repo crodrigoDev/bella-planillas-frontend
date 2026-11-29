@@ -18,6 +18,7 @@ import { PlanillaCabeceraCard } from "@/features/planillas/components/detalle/Pl
 import { PlanillaConceptosCard } from "@/features/planillas/components/detalle/PlanillaConceptosCard";
 import { PlanillaValidacionInfo } from "@/features/planillas/components/detalle/PlanillaValidacionInfo";
 import { AvanceGeneracion } from "@/features/planillas/components/generacion/AvanceGeneracion";
+import { DeclararPlanillaModal } from "@/features/planillas/components/modals/DeclararPlanillaModal";
 import { ValidarPlanillaModal } from "@/features/planillas/components/modals/ValidarPlanillaModal";
 import {
   CONCEPTOS_APORTE,
@@ -32,6 +33,7 @@ import { usePlanilla } from "@/features/planillas/hooks/usePlanilla";
 import { useDescargarBoleta } from "@/features/planillas/hooks/usePlanillaActions";
 import {
   esEstadoTrabajoFinal,
+  esPlanillaDeclarable,
   esPlanillaValidable,
   esRegimenOnp,
   getCabeceraPlanilla,
@@ -64,6 +66,7 @@ export default function PlanillaDetallePage() {
   const { id } = useParams();
   const { state } = useLocation();
   const [validarAbierto, setValidarAbierto] = useState(false);
+  const [declararAbierto, setDeclararAbierto] = useState(false);
   const [solicitudRecalculo, setSolicitudRecalculo] = useState<string | null>(
     null,
   );
@@ -184,6 +187,12 @@ export default function PlanillaDetallePage() {
                   </>
                 )}
 
+                {esPlanillaDeclarable(planilla.estado) && (
+                  <Button onClick={() => setDeclararAbierto(true)}>
+                    Declarar planilla
+                  </Button>
+                )}
+
                 {tieneBoleta(planilla.estado) && (
                   <LoadingButton
                     variant="outline"
@@ -274,6 +283,15 @@ export default function PlanillaDetallePage() {
           <ValidarPlanillaModal
             open={validarAbierto}
             onOpenChange={setValidarAbierto}
+            planillaId={planilla.id}
+            version={planilla.version}
+            nombre={nombre ?? "este colaborador"}
+            periodo={planilla.periodo}
+          />
+
+          <DeclararPlanillaModal
+            open={declararAbierto}
+            onOpenChange={setDeclararAbierto}
             planillaId={planilla.id}
             version={planilla.version}
             nombre={nombre ?? "este colaborador"}
