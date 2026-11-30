@@ -10,6 +10,7 @@ import {
   FileDown,
   FilePlus2,
   FileText,
+  Landmark,
   LayoutDashboard,
   Network,
   Receipt,
@@ -123,6 +124,11 @@ export const SIDEBAR_ITEMS = [
         label: "Adelantos por pagar",
         to: ROUTE_PATHS.nomina.adelantos,
         icon: Banknote,
+      },
+      {
+        label: "AFP y bancos",
+        to: ROUTE_PATHS.nomina.catalogos,
+        icon: Landmark,
       },
       {
         label: "Exportaciones",

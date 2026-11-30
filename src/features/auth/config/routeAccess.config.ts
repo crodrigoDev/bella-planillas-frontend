@@ -39,6 +39,7 @@ const ROUTE_ROLES: Readonly<Record<string, readonly AuthRol[] | null>> = {
   [ROUTE_PATHS.nomina.detallePlanilla]: [CONTADOR],
   [ROUTE_PATHS.nomina.novedades]: [CONTADOR],
   [ROUTE_PATHS.nomina.adelantos]: [CONTADOR],
+  [ROUTE_PATHS.nomina.catalogos]: [CONTADOR],
   [ROUTE_PATHS.nomina.colaboradores]: [CONTADOR],
   [ROUTE_PATHS.nomina.datosColaborador]: [CONTADOR],
   [ROUTE_PATHS.nomina.exportaciones]: [CONTADOR],

@@ -49,6 +49,7 @@ export const ROUTE_PATHS = {
     detallePlanilla: "/planillas/:id",
     novedades: "/novedades",
     adelantos: "/nomina/adelantos",
+    catalogos: "/nomina/catalogos",
     colaboradores: "/nomina/colaboradores",
     datosColaborador: "/nomina/colaboradores/:id",
     exportaciones: "/exportaciones",

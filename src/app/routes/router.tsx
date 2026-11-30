@@ -383,6 +383,17 @@ export const router = createBrowserRouter([
             ],
           },
           {
+            element: <RoleRoute path={ROUTE_PATHS.nomina.catalogos} />,
+            children: [
+              {
+                path: ROUTE_PATHS.nomina.catalogos,
+                lazy: lazyPage(
+                  () => import("@/pages/nomina/CatalogosPage"),
+                ),
+              },
+            ],
+          },
+          {
             element: <RoleRoute path={ROUTE_PATHS.nomina.colaboradores} />,
             children: [
               {
