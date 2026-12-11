@@ -15,7 +15,10 @@ import { SustentoSolicitud } from "@/features/solicitudes/components/detalle/Sus
 import { SolicitudModales } from "@/features/solicitudes/components/modals/SolicitudModales";
 import { useSolicitud } from "@/features/solicitudes/hooks/useSolicitudes";
 import type { AccionSolicitud } from "@/features/solicitudes/types/solicitudes.types";
-import { getAccionesSolicitud } from "@/features/solicitudes/utils/solicitudes.utils";
+import {
+  esSoloLecturaSolicitudes,
+  getAccionesSolicitud,
+} from "@/features/solicitudes/utils/solicitudes.utils";
 
 /**
  * Detalle de una solicitud con sus acciones (tomar, aprobar, rechazar y anular)
@@ -28,6 +31,7 @@ import { getAccionesSolicitud } from "@/features/solicitudes/utils/solicitudes.u
 export default function SolicitudDetallePage() {
   const { id } = useParams();
   const { session } = useAuth();
+  const soloLectura = esSoloLecturaSolicitudes(session?.usuario.rol);
   const [accion, setAccion] = useState<AccionSolicitud | null>(null);
   const {
     data: solicitud,
@@ -73,6 +77,7 @@ export default function SolicitudDetallePage() {
             solicitud={solicitud}
             acciones={getAccionesSolicitud(solicitud, session?.usuario.id)}
             onAccion={setAccion}
+            soloLectura={soloLectura}
           />
 
           {solicitud.alerta_urgencia && (
@@ -87,17 +92,20 @@ export default function SolicitudDetallePage() {
             <div className="space-y-6">
               <ColaboradorSolicitudCard
                 colaborador={solicitud.colaborador_resumen}
+                soloLectura={soloLectura}
               />
               <SustentoSolicitud nombre={solicitud.sustento_nombre} />
             </div>
           </div>
 
-          <SolicitudModales
-            solicitud={solicitud}
-            colaboradorNombre={solicitud.colaborador_resumen.nombre_completo}
-            accion={accion}
-            onClose={() => setAccion(null)}
-          />
+          {!soloLectura && (
+            <SolicitudModales
+              solicitud={solicitud}
+              colaboradorNombre={solicitud.colaborador_resumen.nombre_completo}
+              accion={accion}
+              onClose={() => setAccion(null)}
+            />
+          )}
         </>
       )}
     </section>

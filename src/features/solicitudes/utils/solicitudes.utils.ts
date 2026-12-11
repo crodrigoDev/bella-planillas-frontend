@@ -21,6 +21,10 @@ import type {
 
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
 
+/** Indica si el rol solo puede consultar las solicitudes sin crear ni resolver */
+export const esSoloLecturaSolicitudes = (rol: string | undefined): boolean =>
+  rol === "CONTADOR";
+
 /** Una solicitud que todavía se puede tomar, evaluar o anular */
 export const estaAbierta = (estado: EstadoSolicitud): boolean =>
   estado === "PENDIENTE" || estado === "EN_REVISION";

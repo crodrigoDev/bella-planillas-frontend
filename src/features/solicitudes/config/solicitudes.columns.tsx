@@ -35,10 +35,12 @@ export const getSolicitudesColumns = ({
   onVerDetalle,
   onAccion,
   userId,
+  soloLectura = false,
 }: {
   onVerDetalle: (solicitud: Solicitud) => void;
   onAccion: (solicitud: Solicitud, accion: AccionSolicitud) => void;
   userId: string | undefined;
+  soloLectura?: boolean;
 }) =>
   columnHelper.columns([
     columnHelper.display({
@@ -119,7 +121,7 @@ export const getSolicitudesColumns = ({
               icon={EyeIcon}
               onClick={() => onVerDetalle(solicitud)}
             />
-            {pendiente && (
+            {!soloLectura && pendiente && (
               <AccionButton
                 label="Tomar"
                 icon={HandIcon}
@@ -128,7 +130,7 @@ export const getSolicitudesColumns = ({
                 disabledReason={acciones.tomar ?? undefined}
               />
             )}
-            {abierta && !pendiente && (
+            {!soloLectura && abierta && !pendiente && (
               <>
                 <AccionButton
                   label="Aprobar"
@@ -146,7 +148,7 @@ export const getSolicitudesColumns = ({
                 />
               </>
             )}
-            {abierta && (
+            {!soloLectura && abierta && (
               <AccionButton
                 label="Anular"
                 icon={BanIcon}

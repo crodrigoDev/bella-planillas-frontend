@@ -1,11 +1,16 @@
 import { Link } from "react-router-dom";
 
-import { buildEmpleadoPath } from "@/app/routes/path";
+import {
+  buildDatosColaboradorPath,
+  buildEmpleadoPath,
+} from "@/app/routes/path";
 import { ResumenCampo } from "@/components/form/ResumenCampo";
 import type { ColaboradorResumen } from "../../types/solicitudes.types";
 
 interface ColaboradorSolicitudCardProps {
   colaborador: ColaboradorResumen;
+  /** En solo lectura enlaza a la vista del colaborador en nómina en vez de la ficha de RRHH */
+  soloLectura?: boolean;
 }
 
 /**
@@ -16,7 +21,18 @@ interface ColaboradorSolicitudCardProps {
  */
 export function ColaboradorSolicitudCard({
   colaborador,
+  soloLectura = false,
 }: ColaboradorSolicitudCardProps) {
+  const destino = soloLectura
+    ? buildDatosColaboradorPath(colaborador.id)
+    : buildEmpleadoPath(colaborador.id);
+  const state = soloLectura
+    ? {
+        nombre: colaborador.nombre_completo,
+        documento: colaborador.documento,
+      }
+    : undefined;
+
   return (
     <section
       aria-labelledby="colaborador-solicitud-title"
@@ -28,7 +44,8 @@ export function ColaboradorSolicitudCard({
 
       <div className="space-y-1">
         <Link
-          to={buildEmpleadoPath(colaborador.id)}
+          to={destino}
+          state={state}
           className="text-sm font-medium text-primary hover:underline"
         >
           {colaborador.nombre_completo}

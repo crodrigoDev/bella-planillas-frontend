@@ -23,6 +23,8 @@ import type {
 interface SolicitudesToolbarProps {
   filters: SolicitudFilters;
   hasActiveFilters: boolean;
+  /** Oculta el filtro de área cuando el rol no puede consultar áreas */
+  soloLectura?: boolean;
   /** Áreas activas; las trae la página para no depender de otra feature */
   areas: SelectOption[] | undefined;
   areasLoading: boolean;
@@ -42,6 +44,7 @@ interface SolicitudesToolbarProps {
 export function SolicitudesToolbar({
   filters,
   hasActiveFilters,
+  soloLectura = false,
   areas,
   areasLoading,
   onFilterChange,
@@ -59,7 +62,7 @@ export function SolicitudesToolbar({
       label: `Tipo: ${getOptionLabel(TIPO_OPTIONS, filters.tipo)}`,
       onRemove: () => onFilterChange("tipo", undefined),
     });
-  if (filters.area_id)
+  if (!soloLectura && filters.area_id)
     appliedFilters.push({
       key: "area_id",
       label: `Área: ${getOptionLabel(areas, filters.area_id)}`,
@@ -111,14 +114,16 @@ export function SolicitudesToolbar({
               value={filters.tipo}
               onChange={(value) => onFilterChange("tipo", value)}
             />
-            <FilterSelect
-              ariaLabel="Filtrar por área"
-              allLabel="Todas las áreas"
-              options={areas ?? []}
-              value={filters.area_id}
-              onChange={(value) => onFilterChange("area_id", value)}
-              isLoading={areasLoading}
-            />
+            {!soloLectura && (
+              <FilterSelect
+                ariaLabel="Filtrar por área"
+                allLabel="Todas las áreas"
+                options={areas ?? []}
+                value={filters.area_id}
+                onChange={(value) => onFilterChange("area_id", value)}
+                isLoading={areasLoading}
+              />
+            )}
             <DateRangeFilter
               ariaLabel="Filtrar por fecha de registro"
               placeholder="Fecha de registro"
