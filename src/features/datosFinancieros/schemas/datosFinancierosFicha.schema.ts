@@ -5,6 +5,7 @@ import {
 } from "@jyp/shared-contracts";
 
 import { zodResolverOptions } from "@/lib/zodMessages.utils";
+import { CAMPOS_SCTR_OMITIDOS } from "../config/datosFinancieros.config";
 
 interface Opciones {
   /** Indica si un régimen de pensión (por su id) es el de las AFP */
@@ -18,16 +19,21 @@ interface Opciones {
  *
  * @remarks
  * Parte del esquema del contrato, que es el que valida el backend, sin el
- * `empleado_id` (lo pone la ficha). Repite la regla del backend: con AFP son
- * obligatorios la administradora, el CUSPP y la comisión. La fecha de filiación
- * se guarda en el empleado: se pide aquí porque cambiar a AFP la necesita, y
- * quien usa el esquema la envía aparte, antes que los datos financieros.
+ * `empleado_id` (lo pone la ficha) ni los campos de SCTR (todavía no se editan
+ * desde la app y, si se envían, sobrescribirían los valores guardados con los
+ * valores por defecto). Repite la regla del backend: con AFP son obligatorios
+ * la administradora, el CUSPP y la comisión. La fecha de filiación se guarda en
+ * el empleado: se pide aquí porque cambiar a AFP la necesita, y quien usa el
+ * esquema la envía aparte, antes que los datos financieros.
  */
 export const createDatosFinancierosFichaSchema = ({
   esRegimenAfp,
   cusppRegistrado,
 }: Opciones) =>
-  CrearDatoFinancieroSchema.omit({ empleado_id: true })
+  CrearDatoFinancieroSchema.omit({
+    empleado_id: true,
+    ...CAMPOS_SCTR_OMITIDOS,
+  } as const)
     // La fecha de filiación se guarda en el empleado: se reutiliza su regla
     .extend({
       afp_fecha_filiacion: CrearEmpleadoSchema.shape.afp_fecha_filiacion,

@@ -5,7 +5,14 @@ import type {
 import { isAxiosError } from "axios";
 import { protectedHttpClient } from "@/lib/api/protectedHttpClient";
 import type { ApiResponse } from "@/lib/api/types/api.types";
+import type { CAMPOS_SCTR_OMITIDOS } from "../config/datosFinancieros.config";
 import type { DatosFinancieros } from "../types/datosFinancieros.types";
+
+/** Datos para registrar datos financieros sin los campos de SCTR que la app no maneja */
+export type CrearDatosFinancierosDto = Omit<
+  CrearDatoFinancieroDto,
+  "empleado_id" | keyof typeof CAMPOS_SCTR_OMITIDOS
+>;
 
 /**
  * Agrupa las operaciones de datos financieros que se comunican al backend
@@ -40,7 +47,7 @@ export const datosFinancierosService = {
    */
   crear: async (
     empleadoId: string,
-    datos: Omit<CrearDatoFinancieroDto, "empleado_id">,
+    datos: CrearDatosFinancierosDto,
   ): Promise<void> => {
     await protectedHttpClient.post("/rrhh/dato-financiero", {
       ...datos,
