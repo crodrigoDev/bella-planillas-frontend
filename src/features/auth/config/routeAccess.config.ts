@@ -20,9 +20,9 @@ const ROUTE_ROLES: Readonly<Record<string, readonly AuthRol[] | null>> = {
   [ROUTE_PATHS.gestionPersonal.detalleEmpleadoAsistencia]: [RRHH],
   [ROUTE_PATHS.gestionPersonal.detalleEmpleadoHistorial]: [RRHH],
   [ROUTE_PATHS.gestionPersonal.contratos]: [RRHH],
-  [ROUTE_PATHS.gestionPersonal.solicitudes]: [RRHH],
+  [ROUTE_PATHS.gestionPersonal.solicitudes]: [RRHH, CONTADOR],
   [ROUTE_PATHS.gestionPersonal.nuevaSolicitud]: [RRHH],
-  [ROUTE_PATHS.gestionPersonal.detalleSolicitud]: [RRHH],
+  [ROUTE_PATHS.gestionPersonal.detalleSolicitud]: [RRHH, CONTADOR],
   [ROUTE_PATHS.organizacion.areas]: [RRHH],
   [ROUTE_PATHS.organizacion.cargos]: [RRHH],
   [ROUTE_PATHS.asistencia.jornadas]: [RRHH],
@@ -42,6 +42,9 @@ const ROUTE_ROLES: Readonly<Record<string, readonly AuthRol[] | null>> = {
   [ROUTE_PATHS.nomina.catalogos]: [CONTADOR],
   [ROUTE_PATHS.nomina.colaboradores]: [CONTADOR],
   [ROUTE_PATHS.nomina.datosColaborador]: [CONTADOR],
+  [ROUTE_PATHS.nomina.datosColaboradorContratos]: [CONTADOR],
+  [ROUTE_PATHS.nomina.datosColaboradorAsistencia]: [CONTADOR],
+  [ROUTE_PATHS.nomina.editarDatosPago]: [CONTADOR],
   [ROUTE_PATHS.nomina.exportaciones]: [CONTADOR],
 };
 
