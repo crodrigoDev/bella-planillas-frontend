@@ -3,7 +3,15 @@ import { z } from "zod";
 
 import { getPeriodoActual } from "@/lib/periodo.utils";
 import { CONCEPTOS_PLAME } from "../config/exportaciones.config";
-import type { CampoConceptoPlame } from "../types/exportaciones.types";
+import type {
+  CampoConceptoPlame,
+  TipoCuentaAbonoBcp,
+} from "../types/exportaciones.types";
+import {
+  esReferenciaBcpValida,
+  getHoyLimaIsoDate,
+  normalizarTextoBcp,
+} from "../utils/exportaciones.utils";
 
 const ConceptosPlameSchema = z.object({
   recargo_nocturno: z.string(),
@@ -33,7 +41,7 @@ export const CONCEPTOS_PLAME_VACIOS: Record<CampoConceptoPlame, string> = {
  */
 export const NuevaExportacionFormSchema = z
   .object({
-    tipo: z.enum(["COSTOS", "BOLETAS", "PLAME"]),
+    tipo: z.enum(["COSTOS", "BOLETAS", "PLAME", "BCP_HABERES"]),
     periodo: z
       .string()
       .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "El mes debe tener un formato válido")
@@ -45,6 +53,10 @@ export const NuevaExportacionFormSchema = z
     empleadoId: z.string().optional(),
     confirmarMontosPagados: z.boolean(),
     conceptosPlame: ConceptosPlameSchema,
+    cuentaCargo: z.string(),
+    tipoCuentaCargo: z.enum(["C", "M"]).or(z.literal("")),
+    fechaPago: z.string(),
+    referencia: z.string(),
   })
   .superRefine((datos, ctx) => {
     if (datos.alcance === "COLABORADOR" && !datos.empleadoId?.trim()) {
@@ -55,25 +67,66 @@ export const NuevaExportacionFormSchema = z
       });
     }
 
-    if (datos.tipo !== "PLAME") return;
+    if (datos.tipo === "PLAME") {
+      if (!datos.confirmarMontosPagados) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["confirmarMontosPagados"],
+          message:
+            "Confirma que los montos del mes ya se pagaron y descontaron",
+        });
+      }
 
-    if (!datos.confirmarMontosPagados) {
+      for (const { campo } of CONCEPTOS_PLAME) {
+        const valor = datos.conceptosPlame[campo].trim();
+        if (valor !== "" && !/^\d{4}$/.test(valor)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["conceptosPlame", campo],
+            message: "Escribe un código de 4 dígitos",
+          });
+        }
+      }
+
+      return;
+    }
+
+    if (datos.tipo !== "BCP_HABERES") return;
+
+    if (!/^\d{13}$/.test(datos.cuentaCargo.trim())) {
       ctx.addIssue({
         code: "custom",
-        path: ["confirmarMontosPagados"],
-        message: "Confirma que los montos del mes ya se pagaron y descontaron",
+        path: ["cuentaCargo"],
+        message: "Escribe una cuenta de cargo de 13 dígitos",
       });
     }
 
-    for (const { campo } of CONCEPTOS_PLAME) {
-      const valor = datos.conceptosPlame[campo].trim();
-      if (valor !== "" && !/^\d{4}$/.test(valor)) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["conceptosPlame", campo],
-          message: "Escribe un código de 4 dígitos",
-        });
-      }
+    if (datos.tipoCuentaCargo !== "C" && datos.tipoCuentaCargo !== "M") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["tipoCuentaCargo"],
+        message: "Elige el tipo de cuenta de cargo",
+      });
+    }
+
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(datos.fechaPago) ||
+      datos.fechaPago < getHoyLimaIsoDate()
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["fechaPago"],
+        message: "La fecha de pago debe ser hoy o posterior",
+      });
+    }
+
+    if (!esReferenciaBcpValida(datos.referencia)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["referencia"],
+        message:
+          "Escribe de 1 a 40 caracteres válidos (letras, números, espacios o . ( ) # / @ & -)",
+      });
     }
   });
 
@@ -85,8 +138,9 @@ export type NuevaExportacionDatos = z.output<typeof NuevaExportacionFormSchema>;
 export const toSolicitarExportacionDto = (
   valores: NuevaExportacionDatos,
   idempotencia: string,
+  tiposCuentaAbono?: Record<string, TipoCuentaAbonoBcp>,
 ): SolicitarExportacionDto => {
-  const conceptos: Partial<Record<CampoConceptoPlame, string>> = {};
+  const conceptos: Record<string, string> = {};
 
   if (valores.tipo === "PLAME") {
     for (const { campo } of CONCEPTOS_PLAME) {
@@ -97,15 +151,29 @@ export const toSolicitarExportacionDto = (
     }
   }
 
-  const configuracion =
-    valores.tipo === "PLAME"
-      ? {
-          confirmar_montos_pagados: true,
-          ...(Object.keys(conceptos).length > 0
-            ? { conceptos_plame: conceptos }
-            : {}),
-        }
-      : {};
+  let configuracion: SolicitarExportacionDto["configuracion"] = {};
+
+  if (valores.tipo === "PLAME") {
+    configuracion = {
+      confirmar_montos_pagados: true,
+      ...(Object.keys(conceptos).length > 0
+        ? {
+            conceptos_plame:
+              conceptos as SolicitarExportacionDto["configuracion"]["conceptos_plame"],
+          }
+        : {}),
+    };
+  } else if (valores.tipo === "BCP_HABERES") {
+    configuracion = {
+      cuenta_cargo: valores.cuentaCargo.trim(),
+      tipo_cuenta_cargo: valores.tipoCuentaCargo as "C" | "M",
+      fecha_pago: valores.fechaPago,
+      referencia: normalizarTextoBcp(valores.referencia),
+      ...(tiposCuentaAbono && Object.keys(tiposCuentaAbono).length > 0
+        ? { tipos_cuenta_abono: tiposCuentaAbono }
+        : {}),
+    };
+  }
 
   return {
     tipo: valores.tipo,

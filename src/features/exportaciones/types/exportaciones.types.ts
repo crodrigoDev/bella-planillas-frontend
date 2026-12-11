@@ -8,8 +8,28 @@ import type {
 /** Formatos de exportación habilitados en esta pantalla */
 export type TipoExportacionDisponible = Extract<
   SolicitarExportacionDto["tipo"],
-  "COSTOS" | "BOLETAS" | "PLAME"
+  "COSTOS" | "BOLETAS" | "PLAME" | "BCP_HABERES"
 >;
+
+/** Tipo de cuenta de cargo admitido por Haberes BCP */
+export type TipoCuentaCargoBcp = NonNullable<
+  ConfiguracionExportacionDto["tipo_cuenta_cargo"]
+>;
+
+/** Tipo de cuenta de abono admitido por Haberes BCP */
+export type TipoCuentaAbonoBcp = NonNullable<
+  ConfiguracionExportacionDto["tipos_cuenta_abono"]
+>[string];
+
+/** Colaborador incluido en el periodo para preparar una exportación Haberes BCP */
+export interface ColaboradorBcp {
+  empleadoId: string;
+  nombreCompleto: string;
+  nroDocumento: string | null;
+  bancoNombre: string | null;
+  tieneDatosPago: boolean;
+  tipoSugerido: TipoCuentaAbonoBcp | "";
+}
 
 /** Concepto contable editable para la clasificación en PLAME */
 export type CampoConceptoPlame = keyof NonNullable<

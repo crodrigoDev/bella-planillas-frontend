@@ -41,6 +41,7 @@ import {
   CONCEPTOS_PLAME,
   TIPOS_EXPORTACION_OPCIONES,
 } from "../../config/exportaciones.config";
+import { useColaboradoresBcp } from "../../hooks/useColaboradoresBcp";
 import { useSolicitarExportacion } from "../../hooks/useExportacionActions";
 import {
   CONCEPTOS_PLAME_VACIOS,
@@ -48,6 +49,12 @@ import {
   toSolicitarExportacionDto,
   type NuevaExportacionDatos,
 } from "../../schemas/exportacion.schema";
+import type { TipoCuentaAbonoBcp } from "../../types/exportaciones.types";
+import {
+  getHoyLimaIsoDate,
+  getReferenciaBcpPorDefecto,
+} from "../../utils/exportaciones.utils";
+import { BcpHaberesSeccion } from "./BcpHaberesSeccion";
 
 const ALCANCE_OPCIONES = [
   { value: "TODOS", label: "Todos los colaboradores" },
@@ -152,6 +159,10 @@ export function NuevaExportacionForm({
   onSolicitada,
 }: NuevaExportacionFormProps) {
   const [plameAbierto, setPlameAbierto] = useState(false);
+  const [seleccionesBcp, setSeleccionesBcp] = useState<
+    Record<string, TipoCuentaAbonoBcp | "">
+  >({});
+  const [bcpAbonosError, setBcpAbonosError] = useState<string | null>(null);
   const [ultimoIntento, setUltimoIntento] = useState<{
     claveEnvio: string;
     idempotencia: string;
@@ -172,12 +183,35 @@ export function NuevaExportacionForm({
       empleadoId: "",
       confirmarMontosPagados: false,
       conceptosPlame: CONCEPTOS_PLAME_VACIOS,
+      cuentaCargo: "",
+      tipoCuentaCargo: "",
+      fechaPago: getHoyLimaIsoDate(),
+      referencia: getReferenciaBcpPorDefecto(periodoInicial),
     },
   });
 
   const tipo = useWatch({ control: methods.control, name: "tipo" });
   const alcance = useWatch({ control: methods.control, name: "alcance" });
   const periodo = useWatch({ control: methods.control, name: "periodo" });
+  const empleadoId = useWatch({ control: methods.control, name: "empleadoId" });
+
+  const empleadoElegidoId =
+    alcance === "COLABORADOR" ? empleadoId?.trim() || undefined : undefined;
+  const esBcp = tipo === "BCP_HABERES";
+  const bcpQuery = useColaboradoresBcp({
+    periodo,
+    empleadoId: empleadoElegidoId,
+    enabled:
+      esBcp &&
+      /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo) &&
+      (alcance === "TODOS" || Boolean(empleadoElegidoId)),
+  });
+  const bcpSinIncluidos =
+    esBcp &&
+    (bcpQuery.isLoading ||
+      Boolean(bcpQuery.error) ||
+      (bcpQuery.data !== undefined &&
+        bcpQuery.data.every((item) => !item.tieneDatosPago)));
 
   const esErrorSinValidar =
     isAxiosError<{ detail?: unknown }>(solicitar.error) &&
@@ -187,8 +221,71 @@ export function NuevaExportacionForm({
 
   const periodoErrorPlanillas = ultimoIntento?.periodo ?? periodo;
 
+  const limpiarEstadoBcp = () => {
+    setSeleccionesBcp({});
+    setBcpAbonosError(null);
+  };
+
+  const handleCambiarTipoBcp = (
+    colaboradorId: string,
+    valor: TipoCuentaAbonoBcp,
+  ) => {
+    setSeleccionesBcp((prev) => ({ ...prev, [colaboradorId]: valor }));
+    setBcpAbonosError(null);
+  };
+
+  const handleAplicarFaltantesBcp = (valor: TipoCuentaAbonoBcp) => {
+    const lista = bcpQuery.data ?? [];
+    setSeleccionesBcp((prev) => {
+      const siguiente = { ...prev };
+      for (const item of lista) {
+        if (!item.tieneDatosPago) continue;
+        if (!(siguiente[item.empleadoId] ?? item.tipoSugerido)) {
+          siguiente[item.empleadoId] = valor;
+        }
+      }
+      return siguiente;
+    });
+    setBcpAbonosError(null);
+  };
+
   const handleSubmit = (valores: NuevaExportacionDatos) => {
-    const dtoBase = toSolicitarExportacionDto(valores, generarUuid());
+    let tiposCuentaAbono: Record<string, TipoCuentaAbonoBcp> | undefined;
+
+    if (valores.tipo === "BCP_HABERES") {
+      if (bcpQuery.isLoading || bcpQuery.error) return;
+
+      const lista = bcpQuery.data ?? [];
+      const incluidos = lista.filter((item) => item.tieneDatosPago);
+
+      if (lista.length === 0 || incluidos.length === 0) {
+        setBcpAbonosError(
+          "No hay colaboradores con planilla lista y datos de pago para incluir en el archivo.",
+        );
+        return;
+      }
+
+      const mapa: Record<string, TipoCuentaAbonoBcp> = {};
+      for (const item of incluidos) {
+        const elegido = seleccionesBcp[item.empleadoId] ?? item.tipoSugerido;
+        if (!elegido) {
+          setBcpAbonosError(
+            "Elige el tipo de cuenta de abono para todos los colaboradores incluidos.",
+          );
+          return;
+        }
+        mapa[item.empleadoId] = elegido;
+      }
+
+      tiposCuentaAbono = mapa;
+    }
+
+    setBcpAbonosError(null);
+    const dtoBase = toSolicitarExportacionDto(
+      valores,
+      generarUuid(),
+      tiposCuentaAbono,
+    );
     const claveEnvio = JSON.stringify({
       tipo: dtoBase.tipo,
       periodo: dtoBase.periodo,
@@ -243,7 +340,7 @@ export function NuevaExportacionForm({
             <div
               role="radiogroup"
               aria-labelledby="tipo-exportacion-label"
-              className="grid gap-3 md:grid-cols-3"
+              className="grid gap-3 md:grid-cols-2 lg:grid-cols-4"
             >
               {TIPOS_EXPORTACION_OPCIONES.map((opcion) => (
                 <label
@@ -283,7 +380,21 @@ export function NuevaExportacionForm({
                   <div className="pt-1">
                     <SelectorMes
                       periodo={field.value}
-                      onChange={field.onChange}
+                      onChange={(nuevoPeriodo) => {
+                        const prevDefault = getReferenciaBcpPorDefecto(
+                          field.value,
+                        );
+                        const actual = methods.getValues("referencia");
+                        field.onChange(nuevoPeriodo);
+                        if (!actual.trim() || actual === prevDefault) {
+                          methods.setValue(
+                            "referencia",
+                            getReferenciaBcpPorDefecto(nuevoPeriodo),
+                            { shouldValidate: false },
+                          );
+                        }
+                        limpiarEstadoBcp();
+                      }}
                     />
                   </div>
                 )}
@@ -309,7 +420,9 @@ export function NuevaExportacionForm({
                     type="radio"
                     value={opcion.value}
                     className="accent-primary"
-                    {...methods.register("alcance")}
+                    {...methods.register("alcance", {
+                      onChange: limpiarEstadoBcp,
+                    })}
                   />
                   {opcion.label}
                 </label>
@@ -343,6 +456,21 @@ export function NuevaExportacionForm({
           </FormSection>
         )}
 
+        {esBcp && (
+          <BcpHaberesSeccion
+            alcance={alcance}
+            empleadoElegido={Boolean(empleadoElegidoId)}
+            colaboradores={bcpQuery.data}
+            isLoading={bcpQuery.isLoading}
+            error={bcpQuery.error}
+            onRetry={() => bcpQuery.refetch()}
+            selecciones={seleccionesBcp}
+            onCambiarTipo={handleCambiarTipoBcp}
+            onAplicarFaltantes={handleAplicarFaltantesBcp}
+            abonosError={bcpAbonosError}
+          />
+        )}
+
         <ErrorAlert
           error={solicitar.error}
           title="No se pudo generar la exportación"
@@ -366,6 +494,7 @@ export function NuevaExportacionForm({
         <div className="flex justify-end">
           <LoadingButton
             type="submit"
+            disabled={bcpSinIncluidos}
             isLoading={solicitar.isPending}
             loadingText="Iniciando…"
           >
