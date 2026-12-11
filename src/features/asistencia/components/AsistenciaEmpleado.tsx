@@ -88,15 +88,17 @@ function BotonResumen({
 
 interface AsistenciaEmpleadoProps {
   empleadoId: string;
+  /** En solo lectura oculta acciones de edición, generación y resolución */
+  soloLectura?: boolean;
   /** Documento del empleado: el backend identifica las marcaciones manuales por él */
-  nroDocumento: string;
+  nroDocumento?: string;
   /** Inicio de labores del empleado: la jornada no puede empezar antes */
-  fechaInicioLabores: string | null;
+  fechaInicioLabores?: string | null;
   /** Jornada vigente del empleado, para el subtítulo del detalle */
-  jornadaActual: string;
+  jornadaActual?: string;
   /** Jornadas activas; las trae la página, porque el catálogo vive en `empleados` */
-  jornadas: SelectOption[] | undefined;
-  isLoadingJornadas: boolean;
+  jornadas?: SelectOption[] | undefined;
+  isLoadingJornadas?: boolean;
 }
 
 /**
@@ -110,11 +112,12 @@ interface AsistenciaEmpleadoProps {
  */
 export function AsistenciaEmpleado({
   empleadoId,
+  soloLectura = false,
   nroDocumento,
-  fechaInicioLabores,
+  fechaInicioLabores = null,
   jornadaActual,
   jornadas,
-  isLoadingJornadas,
+  isLoadingJornadas = false,
 }: AsistenciaEmpleadoProps) {
   const [searchParams] = useSearchParams();
   // El cierre mensual enlaza aquí con `?periodo=YYYY-MM`; si no es válido, el mes actual
@@ -155,79 +158,83 @@ export function AsistenciaEmpleado({
           periodoMinimo={fechaInicioLabores?.slice(0, 7)}
         />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" />}>
-              Registrar
-              <ChevronDownIcon data-icon="inline-end" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {!aprobado && (
-                <DropdownMenuItem
-                  onClick={() => setModal({ tipo: "marcacion" })}
-                >
-                  Marcación manual
+        {!soloLectura && (
+          <div className="flex flex-wrap items-center gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="outline" />}>
+                Registrar
+                <ChevronDownIcon data-icon="inline-end" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {!aprobado && (
+                  <DropdownMenuItem
+                    onClick={() => setModal({ tipo: "marcacion" })}
+                  >
+                    Marcación manual
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={() => setModal({ tipo: "jornada" })}>
+                  Asignar jornada
                 </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onClick={() => setModal({ tipo: "jornada" })}>
-                Asignar jornada
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-          {data && !aprobado && (
-            <LoadingButton
-              variant="outline"
-              isLoading={generar.isPending}
-              loadingText="Actualizando…"
-              icon={RefreshCwIcon}
-              onClick={() => generar.mutate()}
-            >
-              Actualizar resumen
-            </LoadingButton>
-          )}
-          {data?.estado === "PENDIENTE" && (
-            <BotonResumen
-              motivo={acciones?.rechazar ?? null}
-              className={
-                acciones?.rechazar === null ? "text-destructive" : undefined
-              }
-              onClick={() => {
-                setAccionResumen("RECHAZAR");
-                setModal({ tipo: "resolverResumen" });
-              }}
-            >
-              Rechazar
-            </BotonResumen>
-          )}
-          {data && data.estado !== "PENDIENTE" && (
-            <BotonResumen
-              motivo={acciones?.reabrir ?? null}
-              onClick={() => {
-                setAccionResumen("REABRIR");
-                setModal({ tipo: "resolverResumen" });
-              }}
-            >
-              Reabrir
-            </BotonResumen>
-          )}
-          {data?.estado === "PENDIENTE" && (
-            <BotonResumen
-              motivo={acciones?.aprobar ?? null}
-              variant="default"
-              onClick={() => setModal({ tipo: "aprobar" })}
-            >
-              <CheckIcon data-icon="inline-start" />
-              Aprobar
-            </BotonResumen>
-          )}
-        </div>
+            {data && !aprobado && (
+              <LoadingButton
+                variant="outline"
+                isLoading={generar.isPending}
+                loadingText="Actualizando…"
+                icon={RefreshCwIcon}
+                onClick={() => generar.mutate()}
+              >
+                Actualizar resumen
+              </LoadingButton>
+            )}
+            {data?.estado === "PENDIENTE" && (
+              <BotonResumen
+                motivo={acciones?.rechazar ?? null}
+                className={
+                  acciones?.rechazar === null ? "text-destructive" : undefined
+                }
+                onClick={() => {
+                  setAccionResumen("RECHAZAR");
+                  setModal({ tipo: "resolverResumen" });
+                }}
+              >
+                Rechazar
+              </BotonResumen>
+            )}
+            {data && data.estado !== "PENDIENTE" && (
+              <BotonResumen
+                motivo={acciones?.reabrir ?? null}
+                onClick={() => {
+                  setAccionResumen("REABRIR");
+                  setModal({ tipo: "resolverResumen" });
+                }}
+              >
+                Reabrir
+              </BotonResumen>
+            )}
+            {data?.estado === "PENDIENTE" && (
+              <BotonResumen
+                motivo={acciones?.aprobar ?? null}
+                variant="default"
+                onClick={() => setModal({ tipo: "aprobar" })}
+              >
+                <CheckIcon data-icon="inline-start" />
+                Aprobar
+              </BotonResumen>
+            )}
+          </div>
+        )}
       </div>
 
-      <ErrorAlert
-        error={generar.error}
-        title="No se pudo actualizar el resumen"
-      />
+      {!soloLectura && (
+        <ErrorAlert
+          error={generar.error}
+          title="No se pudo actualizar el resumen"
+        />
+      )}
 
       <DetalleTabEstado
         isLoading={isLoading}
@@ -235,16 +242,22 @@ export function AsistenciaEmpleado({
         onRetry={() => refetch()}
         isEmpty={!data}
         emptyTitle={`Sin resumen de ${formatPeriodo(periodo)}`}
-        emptyDescription="Genera el resumen para ver el detalle de cada día del mes."
-        // Sin resumen no hay detalle: el primer cálculo se pide desde aquí
+        emptyDescription={
+          soloLectura
+            ? "Todavía no se generó el resumen de este mes."
+            : "Genera el resumen para ver el detalle de cada día del mes."
+        }
+        // Sin resumen no hay detalle: el primer cálculo se pide desde aquí cuando se puede editar
         emptyAction={
-          <LoadingButton
-            isLoading={generar.isPending}
-            loadingText="Generando…"
-            onClick={() => generar.mutate()}
-          >
-            Generar resumen
-          </LoadingButton>
+          soloLectura ? undefined : (
+            <LoadingButton
+              isLoading={generar.isPending}
+              loadingText="Generando…"
+              onClick={() => generar.mutate()}
+            >
+              Generar resumen
+            </LoadingButton>
+          )
         }
       >
         {data && (
@@ -252,68 +265,75 @@ export function AsistenciaEmpleado({
             {fechasSinJornada.length > 0 && (
               <AvisoJornada
                 action={
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setModal({ tipo: "jornada" })}
-                  >
-                    Asignar jornada
-                  </Button>
+                  soloLectura ? undefined : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setModal({ tipo: "jornada" })}
+                    >
+                      Asignar jornada
+                    </Button>
+                  )
                 }
               >
-                Falta asignar una jornada desde la fecha de ingreso del
-                empleado. Hasta entonces, los días sin jornada no se calculan ni
-                se pueden resolver. Las marcaciones que se registren se guardan
-                y se usarán cuando exista la jornada.
+                {soloLectura
+                  ? "Falta asignar una jornada desde la fecha de ingreso del colaborador. Hasta entonces, los días sin jornada no se calculan."
+                  : "Falta asignar una jornada desde la fecha de ingreso del empleado. Hasta entonces, los días sin jornada no se calculan ni se pueden resolver. Las marcaciones que se registren se guardan y se usarán cuando exista la jornada."}
               </AvisoJornada>
             )}
             <ResumenMesCards resumen={data} />
             <DetalleDiarioTabla
               dias={data.detalle?.dias ?? []}
               jornada={jornadaActual}
-              puedeResolver={!aprobado}
+              puedeResolver={!soloLectura && !aprobado}
               onResolver={(fecha) => setModal({ tipo: "dia", fecha })}
             />
           </div>
         )}
       </DetalleTabEstado>
 
-      <AprobarResumenModal
-        empleadoId={empleadoId}
-        periodo={periodo}
-        open={modal?.tipo === "aprobar"}
-        onOpenChange={handleOpenChange}
-      />
-      <ResolverResumenModal
-        empleadoId={empleadoId}
-        periodo={periodo}
-        accion={accionResumen}
-        open={modal?.tipo === "resolverResumen"}
-        onOpenChange={handleOpenChange}
-      />
-      <MarcacionManualModal
-        empleadoId={empleadoId}
-        nroDocumento={nroDocumento}
-        periodo={periodo}
-        fechasSinJornada={fechasSinJornada}
-        open={modal?.tipo === "marcacion"}
-        onOpenChange={handleOpenChange}
-      />
-      <AsignarJornadaModal
-        empleadoId={empleadoId}
-        periodo={periodo}
-        jornadas={jornadas}
-        isLoadingJornadas={isLoadingJornadas}
-        fechaInicioLabores={fechaInicioLabores}
-        open={modal?.tipo === "jornada"}
-        onOpenChange={handleOpenChange}
-      />
-      <ResolverDiaModal
-        empleadoId={empleadoId}
-        periodo={periodo}
-        fecha={modal?.tipo === "dia" ? modal.fecha : null}
-        onClose={closeModal}
-      />
+      {!soloLectura && (
+        <>
+          <AprobarResumenModal
+            empleadoId={empleadoId}
+            periodo={periodo}
+            open={modal?.tipo === "aprobar"}
+            onOpenChange={handleOpenChange}
+          />
+          <ResolverResumenModal
+            empleadoId={empleadoId}
+            periodo={periodo}
+            accion={accionResumen}
+            open={modal?.tipo === "resolverResumen"}
+            onOpenChange={handleOpenChange}
+          />
+          {nroDocumento !== undefined && (
+            <MarcacionManualModal
+              empleadoId={empleadoId}
+              nroDocumento={nroDocumento}
+              periodo={periodo}
+              fechasSinJornada={fechasSinJornada}
+              open={modal?.tipo === "marcacion"}
+              onOpenChange={handleOpenChange}
+            />
+          )}
+          <AsignarJornadaModal
+            empleadoId={empleadoId}
+            periodo={periodo}
+            jornadas={jornadas}
+            isLoadingJornadas={isLoadingJornadas}
+            fechaInicioLabores={fechaInicioLabores}
+            open={modal?.tipo === "jornada"}
+            onOpenChange={handleOpenChange}
+          />
+          <ResolverDiaModal
+            empleadoId={empleadoId}
+            periodo={periodo}
+            fecha={modal?.tipo === "dia" ? modal.fecha : null}
+            onClose={closeModal}
+          />
+        </>
+      )}
     </div>
   );
 }

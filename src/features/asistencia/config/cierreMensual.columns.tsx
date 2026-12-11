@@ -1,6 +1,9 @@
 import { createColumnHelper } from "@tanstack/react-table";
 import { Link } from "react-router-dom";
-import { buildEmpleadoPath } from "@/app/routes/path";
+import {
+  buildDatosColaboradorPath,
+  buildEmpleadoPath,
+} from "@/app/routes/path";
 import type { DataTableFeatures } from "@/components/data-table/dataTable.config";
 import { CheckIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
@@ -47,16 +50,21 @@ export const getCierreMensualColumns = ({
 
         return (
           <div className="flex min-w-0 flex-col">
-            {soloLectura ? (
-              <span className="font-medium">{colaborador}</span>
-            ) : (
-              <Link
-                to={`${buildEmpleadoPath(empleado_id, "asistencia")}?periodo=${periodo}`}
-                className="font-medium hover:underline"
-              >
-                {colaborador}
-              </Link>
-            )}
+            <Link
+              to={
+                soloLectura
+                  ? `${buildDatosColaboradorPath(empleado_id, "asistencia")}?periodo=${periodo}`
+                  : `${buildEmpleadoPath(empleado_id, "asistencia")}?periodo=${periodo}`
+              }
+              state={
+                soloLectura
+                  ? { nombre: colaborador, documento: nro_documento }
+                  : undefined
+              }
+              className="font-medium hover:underline"
+            >
+              {colaborador}
+            </Link>
             <span className="truncate text-xs text-muted-foreground">
               {nro_documento}
             </span>
