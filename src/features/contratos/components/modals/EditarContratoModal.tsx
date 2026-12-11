@@ -144,7 +144,7 @@ function EditarContratoForm({ contrato, onClose }: EditarContratoFormProps) {
         noValidate
         className="grid gap-4"
       >
-        <ContratoCampos />
+        <ContratoCampos modalidadGuardada={contrato.tipo_modalidad} />
 
         <ErrorAlert error={mutation.error} />
 

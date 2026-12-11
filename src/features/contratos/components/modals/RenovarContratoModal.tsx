@@ -127,7 +127,7 @@ function RenovarContratoForm({ contrato, onClose }: RenovarContratoFormProps) {
           </StatusBadge>
         </div>
 
-        <ContratoCampos />
+        <ContratoCampos modalidadGuardada={contrato.tipo_modalidad} />
 
         <ErrorAlert error={mutation.error} />
 

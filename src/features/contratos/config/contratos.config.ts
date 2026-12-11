@@ -1,3 +1,8 @@
+import {
+  ModalidadContratoEnum,
+  type ModalidadContrato,
+} from "@jyp/shared-contracts";
+
 import type { StatusTone } from "@/components/feedback/statusTone.config";
 import { getOptionLabel } from "@/lib/catalogos.utils";
 import type { SelectOption } from "@/lib/types/options.types";
@@ -81,10 +86,11 @@ export const esModalidadSinFechaFin = (
  */
 export const normalizarModalidad = (
   codigo: string | null | undefined,
-): string | undefined => {
+): ModalidadContrato | undefined => {
   if (!codigo) return undefined;
+  if (codigo === "INDETERMINADO") return "INDEFINIDO";
 
-  return codigo === "INDETERMINADO" ? "INDEFINIDO" : codigo;
+  return ModalidadContratoEnum.options.find((item) => item === codigo);
 };
 
 const MODALIDAD_LEGACY_LABELS: Record<string, string> = {
