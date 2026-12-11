@@ -2,6 +2,7 @@ import type {
   RegistrarDerechohabienteDto,
   SubirSustentoDerechohabienteDto,
 } from "@jyp/shared-contracts";
+import { leerErrorBlob } from "@/lib/api/apiError.utils";
 import { protectedHttpClient } from "@/lib/api/protectedHttpClient";
 import type { ApiResponse } from "@/lib/api/types/api.types";
 import type {
@@ -14,17 +15,18 @@ import type {
  */
 export const derechohabientesService = {
   /**
-   * Lista los derechohabientes de un empleado
+   * Lista los derechohabientes de un empleado, incluidos los quitados
    *
    * @remarks
-   * No se envía `incluir_inactivos` porque el backend ya lo acepta pero su
-   * respuesta no incluye `activo`, lo que haría mostrar a los quitados como
-   * activos. Se volverá a enviar cuando el listado traiga `activo` (DH-F3).
+   * Envía `incluir_inactivos: true`; cada fila incluye `activo` para separar
+   * activos y quitados en la ficha.
    */
   listByEmpleado: async (empleadoId: string): Promise<Derechohabiente[]> => {
     const response = await protectedHttpClient.get<
       ApiResponse<Derechohabiente[]>
-    >(`/rrhh/derechohabientes/empleado/${empleadoId}`);
+    >(`/rrhh/derechohabientes/empleado/${empleadoId}`, {
+      params: { incluir_inactivos: true },
+    });
 
     return response.data.data;
   },
@@ -66,12 +68,34 @@ export const derechohabientesService = {
    * Reactiva a un derechohabiente quitado
    *
    * @remarks
-   * El backend responde 400 si ya está activo, pero no valida que el titular
-   * siga activo ni que no haya otro activo con el mismo documento: lo hace el
-   * frontend antes de ofrecer la acción.
+   * El backend valida que el titular siga activo, que no haya otro familiar
+   * activo con el mismo documento y que la edad siga correspondiendo al
+   * vínculo. El frontend mantiene el bloqueo previo del botón como ayuda visual.
    */
   reactivar: async (id: string): Promise<void> => {
     await protectedHttpClient.patch(`/rrhh/derechohabientes/${id}/reactivar`);
+  },
+
+  /**
+   * Descarga el archivo de un sustento
+   *
+   * @returns El archivo como blob, para mostrarlo en un visor o descargarlo
+   *
+   * @remarks
+   * Va por axios y no por un enlace porque la descarga necesita el token.
+   */
+  descargarSustento: async (id: string): Promise<Blob> => {
+    try {
+      const response = await protectedHttpClient.get<Blob>(
+        `/rrhh/derechohabientes/sustento/${id}/descargar`,
+        { responseType: "blob" },
+      );
+
+      return response.data;
+    } catch (error) {
+      await leerErrorBlob(error);
+      throw error;
+    }
   },
 
   /**

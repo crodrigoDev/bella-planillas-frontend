@@ -19,10 +19,7 @@ export interface Derechohabiente {
   vinculo: Vinculo;
   fecha_nacimiento: string;
   tipo_documento: { id: string; tipo_documento: string };
-  /**
-   * El listado aún no lo trae (mejora DH-F3 del backend). Si falta, el
-   * derechohabiente se considera activo.
-   */
+  /** Si es `false`, el familiar fue dado de baja y puede reactivarse */
   activo?: boolean;
 }
 

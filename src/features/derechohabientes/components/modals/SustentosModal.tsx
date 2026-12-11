@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { EyeIcon } from "lucide-react";
 
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { ErrorAlert } from "@/components/feedback/ErrorAlert";
@@ -9,6 +10,7 @@ import { FileDropzone } from "@/components/form/FileDropzone";
 import { ModalFormFooter } from "@/components/form/ModalFormFooter";
 import { SelectField } from "@/components/form/SelectField";
 import { TextField } from "@/components/form/TextField";
+import { AccionButton } from "@/components/page/AccionButton";
 import {
   Dialog,
   DialogContent,
@@ -28,12 +30,16 @@ import {
   TIPO_SUSTENTO_OPTIONS,
 } from "../../config/derechohabientes.config";
 import { useSubirSustento } from "../../hooks/useDerechohabienteActions";
-import { useDerechohabienteSustentos } from "../../hooks/useDerechohabientes";
+import {
+  useDerechohabienteSustentos,
+  useDescargarSustento,
+} from "../../hooks/useDerechohabientes";
 import { SustentoFormSchema } from "../../schemas/sustento.schema";
 import type {
   Derechohabiente,
   Sustento,
 } from "../../types/derechohabientes.types";
+import { VerSustentoModal } from "./VerSustentoModal";
 
 const resolver = zodResolver(SustentoFormSchema, zodResolverOptions);
 
@@ -50,9 +56,9 @@ interface SustentosModalProps {
  * Modal con los sustentos de un derechohabiente y el formulario para adjuntar otro
  *
  * @remarks
- * Muestra lo ya adjuntado (tipo, nombre y fechas), pero no permite abrir los
- * archivos: el backend todavía no tiene cómo descargarlos. El contenido está
- * dentro del modal: se pide y se arma al abrir, y se descarta al cerrar.
+ * Permite abrir los PDF en un visor y descargar los documentos de Word. El
+ * contenido está dentro del modal: se pide y se arma al abrir, y se descarta
+ * al cerrar.
  */
 export function SustentosModal({
   derechohabiente,
@@ -74,6 +80,9 @@ export function SustentosModal({
   );
 }
 
+const esPdf = (nombreArchivo: string): boolean =>
+  nombreArchivo.toLowerCase().endsWith(".pdf");
+
 /** Fechas del sustento en una línea: "02/11/2026 - 02/11/2027", solo la emisión o solo el vencimiento */
 const getFechasSustento = (sustento: Sustento): string => {
   const { fecha_emision, fecha_vencimiento } = sustento;
@@ -92,9 +101,21 @@ interface SustentosContentProps {
 }
 
 function SustentosContent({ derechohabiente, onClose }: SustentosContentProps) {
+  const [sustentoPdf, setSustentoPdf] = useState<Sustento | null>(null);
   const { data, error, isLoading } = useDerechohabienteSustentos(
     derechohabiente.id,
   );
+  const descargar = useDescargarSustento();
+
+  const handleVer = (sustento: Sustento) => {
+    if (esPdf(sustento.nombre_archivo)) {
+      descargar.reset();
+      setSustentoPdf(sustento);
+      return;
+    }
+
+    descargar.mutate(sustento);
+  };
 
   return (
     <>
@@ -111,32 +132,65 @@ function SustentosContent({ derechohabiente, onClose }: SustentosContentProps) {
       ) : error ? (
         <ErrorAlert error={error} />
       ) : data?.documentos.length ? (
-        <ul className="max-h-52 divide-y overflow-y-auto rounded-lg border">
-          {data.documentos.map((sustento) => (
-            <li key={sustento.id} className="space-y-0.5 px-3 py-2.5">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-medium">
-                  {getOptionLabel(TIPO_SUSTENTO_OPTIONS, sustento.tipo_documento)}
-                </p>
-                {sustento.vigente && (
-                  <StatusBadge tone="success" className="shrink-0">
-                    Vigente
-                  </StatusBadge>
-                )}
-              </div>
-              {/* Siempre dos líneas: el nombre se corta y las fechas, si hay, van al lado */}
-              <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-                <p className="min-w-0 truncate">{sustento.nombre_archivo}</p>
-                <p className="shrink-0 text-xs">{getFechasSustento(sustento)}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="max-h-52 divide-y overflow-y-auto rounded-lg border">
+            {data.documentos.map((sustento) => (
+              <li
+                key={sustento.id}
+                className="flex items-center justify-between gap-3 px-3 py-2.5"
+              >
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-medium">
+                      {getOptionLabel(
+                        TIPO_SUSTENTO_OPTIONS,
+                        sustento.tipo_documento,
+                      )}
+                    </p>
+                    {sustento.vigente && (
+                      <StatusBadge tone="success" className="shrink-0">
+                        Vigente
+                      </StatusBadge>
+                    )}
+                  </div>
+                  {/* Siempre dos líneas: el nombre se corta y las fechas, si hay, van al lado */}
+                  <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                    <p className="min-w-0 truncate">{sustento.nombre_archivo}</p>
+                    <p className="shrink-0 text-xs">
+                      {getFechasSustento(sustento)}
+                    </p>
+                  </div>
+                </div>
+
+                <AccionButton
+                  label="Ver"
+                  icon={EyeIcon}
+                  onClick={() => handleVer(sustento)}
+                  tone="info"
+                  disabledReason={
+                    descargar.isPending ? "Descargando el archivo…" : undefined
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+          <ErrorAlert error={descargar.error} />
+        </>
       ) : (
         <EmptyState title="Todavía no hay sustentos adjuntos." variant="dashed" />
       )}
 
       <SustentoForm derechohabienteId={derechohabiente.id} onClose={onClose} />
+
+      {sustentoPdf && (
+        <VerSustentoModal
+          sustento={sustentoPdf}
+          open
+          onOpenChange={(open) => {
+            if (!open) setSustentoPdf(null);
+          }}
+        />
+      )}
     </>
   );
 }
