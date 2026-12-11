@@ -1,4 +1,4 @@
-import { PlusIcon } from "lucide-react";
+import { PencilIcon, PlusIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { buildEditarDatosFinancierosPath } from "@/app/routes/path";
@@ -19,8 +19,22 @@ import { useDatosFinancierosEmpleado } from "../hooks/useDatosFinancieros";
 
 interface DatosFinancierosEmpleadoProps {
   empleadoId: string;
-  /** Oculta acciones de registro y enlaces de edición hacia RRHH */
+  /** Oculta acciones de registro y enlaces de edición */
   soloLectura?: boolean;
+  /** Ruta a la pantalla de registro o edición (por defecto la ficha de RRHH) */
+  editarTo?: string;
+  /** Estado de navegación que se pasa al abrir el formulario */
+  editarState?: unknown;
+  /** Muestra el botón "Editar" en la sección cuando ya existen datos */
+  mostrarEditar?: boolean;
+  /** Texto del botón cuando todavía no hay datos */
+  registrarLabel?: string;
+  /** Título de la sección cuando hay datos */
+  titulo?: string;
+  /** Título cuando todavía no hay datos */
+  sinDatosTitulo?: string;
+  /** Descripción cuando todavía no hay datos */
+  sinDatosDescripcion?: string;
 }
 
 /**
@@ -34,9 +48,17 @@ interface DatosFinancierosEmpleadoProps {
 export function DatosFinancierosEmpleado({
   empleadoId,
   soloLectura = false,
+  editarTo,
+  editarState,
+  mostrarEditar = false,
+  registrarLabel = "Registrar datos financieros",
+  titulo = "Datos financieros",
+  sinDatosTitulo,
+  sinDatosDescripcion,
 }: DatosFinancierosEmpleadoProps) {
   const { data, isLoading, error, refetch } =
     useDatosFinancierosEmpleado(empleadoId);
+  const destinoEdicion = editarTo ?? buildEditarDatosFinancierosPath(empleadoId);
 
   return (
     <>
@@ -45,18 +67,35 @@ export function DatosFinancierosEmpleado({
         error={error}
         onRetry={() => refetch()}
         isEmpty={!data}
-        emptyTitle={soloLectura ? "Sin datos de pago" : "Sin datos financieros"}
+        emptyTitle={
+          sinDatosTitulo ??
+          (soloLectura ? "Sin datos de pago" : "Sin datos financieros")
+        }
         emptyDescription={
-          soloLectura
+          sinDatosDescripcion ??
+          (soloLectura
             ? "Este colaborador todavía no tiene datos de pago registrados. Pídeselos a Recursos Humanos."
-            : "Este empleado todavía no tiene datos financieros registrados."
+            : "Este empleado todavía no tiene datos financieros registrados.")
         }
       >
         {data && (
           <FormSection
-            title="Datos financieros"
+            title={titulo}
             description="Previsión social, remuneración, cuentas y salud."
-            >
+            action={
+              !soloLectura && mostrarEditar ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  nativeButton={false}
+                  render={<Link to={destinoEdicion} state={editarState} />}
+                >
+                  <PencilIcon data-icon="inline-start" />
+                  Editar
+                </Button>
+              ) : undefined
+            }
+          >
             <ResumenCampo
               label="Régimen previsional"
               value={
@@ -130,16 +169,16 @@ export function DatosFinancierosEmpleado({
         )}
       </DetalleTabEstado>
 
-      {/* Editar está en el menú Editar de la cabecera; aquí solo se ofrece el primer registro */}
+      {/* En RRHH, Editar está en el menú Editar de la cabecera; aquí se ofrece el primer registro o editar cuando se solicita */}
       {!soloLectura && !isLoading && !error && !data && (
         <div className="flex justify-center">
           <Button
             variant="outline"
             nativeButton={false}
-            render={<Link to={buildEditarDatosFinancierosPath(empleadoId)} />}
+            render={<Link to={destinoEdicion} state={editarState} />}
           >
             <PlusIcon data-icon="inline-start" />
-            Registrar datos financieros
+            {registrarLabel}
           </Button>
         </div>
       )}

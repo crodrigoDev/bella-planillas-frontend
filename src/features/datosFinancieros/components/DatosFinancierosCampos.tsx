@@ -1,10 +1,14 @@
+import { TriangleAlertIcon } from "lucide-react";
 import { useFormContext, useWatch } from "react-hook-form";
 
+import { TONE_BADGE } from "@/components/feedback/statusTone.config";
 import { FormSection } from "@/components/form/FormSection";
 import { SelectField } from "@/components/form/SelectField";
 import { TextField } from "@/components/form/TextField";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { maskEnd } from "@/lib/format.utils";
 import type { SelectOption } from "@/lib/types/options.types";
+import { cn } from "@/lib/utils";
 import {
   REGIMEN_PENSION_LABELS,
   REGIMEN_SALUD_OPTIONS,
@@ -100,7 +104,7 @@ export function DatosFinancierosCampos({
               options={TIPO_COMISION_OPTIONS}
               placeholder="Selecciona una comisión"
             />
-            {incluirFiliacion && (
+            {incluirFiliacion ? (
               <TextField
                 name="afp_fecha_filiacion"
                 label="Fecha de filiación a la AFP"
@@ -108,6 +112,15 @@ export function DatosFinancierosCampos({
                 optional
                 type="date"
               />
+            ) : (
+              <Alert className={cn("col-span-full", TONE_BADGE.warning)}>
+                <TriangleAlertIcon aria-hidden />
+                <AlertDescription className="text-warning-soft-foreground">
+                  La fecha de afiliación a la AFP la registra Recursos Humanos en
+                  la ficha del colaborador. Si todavía no está registrada, no se
+                  podrá guardar la AFP.
+                </AlertDescription>
+              </Alert>
             )}
           </>
         )}

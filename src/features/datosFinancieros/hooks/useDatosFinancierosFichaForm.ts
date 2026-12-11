@@ -30,10 +30,14 @@ interface UseDatosFinancierosFichaFormParams {
   datos: DatosFinancieros | null;
   /** A dónde se vuelve al guardar */
   fichaPath: string;
+  /** Estado de navegación que se conserva al volver */
+  fichaState?: unknown;
+  /** Si se incluye y exige la fecha de filiación a la AFP */
+  incluirFiliacion?: boolean;
   /** Fecha de filiación a la AFP que ya tiene el empleado; null si no tiene */
-  afpFechaFiliacion: string | null;
+  afpFechaFiliacion?: string | null;
   /** Guarda la fecha de filiación en el empleado; la compone la página, que conoce a `empleados` */
-  guardarFiliacion: (fecha: string) => Promise<void>;
+  guardarFiliacion?: (fecha: string) => Promise<void>;
 }
 
 /**
@@ -42,8 +46,8 @@ interface UseDatosFinancierosFichaFormParams {
  * @remarks
  * Registrar no pide contraseña. Editar sí: al enviar, los cambios quedan en
  * espera hasta que el usuario confirma con su contraseña en un modal. Con régimen
- * AFP, si la fecha de filiación cambió se guarda primero en el empleado (el backend
- * la exige para aceptar los datos financieros) y luego el resto.
+ * AFP, si se incluye la fecha de filiación y cambió se guarda primero en el empleado
+ * (el backend la exige para aceptar los datos financieros) y luego el resto.
  *
  * @returns Los métodos del formulario, el envío y el estado del modal de contraseña
  */
@@ -51,7 +55,9 @@ export function useDatosFinancierosFichaForm({
   empleadoId,
   datos,
   fichaPath,
-  afpFechaFiliacion,
+  fichaState,
+  incluirFiliacion = true,
+  afpFechaFiliacion = null,
   guardarFiliacion,
 }: UseDatosFinancierosFichaFormParams) {
   const navigate = useNavigate();
@@ -75,32 +81,42 @@ export function useDatosFinancierosFichaForm({
     resolver: createDatosFinancierosFichaResolver({
       esRegimenAfp: (idRegimen) => isRegimenAfp(regimenesData, idRegimen),
       cusppRegistrado: Boolean(datos?.cuspp),
+      incluirFiliacion,
     }),
     defaultValues: {
       ...toFormValues(datos),
-      afp_fecha_filiacion: toDateInput(afpFechaFiliacion) || undefined,
+      ...(incluirFiliacion
+        ? { afp_fecha_filiacion: toDateInput(afpFechaFiliacion) || undefined }
+        : {}),
     },
     // Los campos que se ocultan (AFP o EPS) dejan de validarse y de enviarse
     shouldUnregister: true,
   });
+
+  const volverAFicha = () => {
+    navigate(fichaPath, fichaState ? { state: fichaState } : undefined);
+  };
 
   const onSubmit = ({
     afp_fecha_filiacion,
     ...values
   }: DatosFinancierosFichaDatos) => {
     const esAfp = isRegimenAfp(regimenesData, values.id_regimen);
-    const guardar = filiacionCambio(
-      esAfp,
-      afp_fecha_filiacion,
-      toDateInput(afpFechaFiliacion),
-    )
-      ? () => guardarFiliacion(afp_fecha_filiacion as string)
-      : undefined;
+    const guardar =
+      incluirFiliacion &&
+      guardarFiliacion &&
+      filiacionCambio(
+        esAfp,
+        afp_fecha_filiacion,
+        toDateInput(afpFechaFiliacion),
+      )
+        ? () => guardarFiliacion(afp_fecha_filiacion as string)
+        : undefined;
 
     if (!datos) {
       crear.mutate(
         { dto: values, guardarFiliacion: guardar },
-        { onSuccess: () => navigate(fichaPath) },
+        { onSuccess: volverAFicha },
       );
 
       return;
@@ -122,7 +138,7 @@ export function useDatosFinancierosFichaForm({
         dto: { ...pendientes.cambios, password_confirmacion: password },
         guardarFiliacion: pendientes.guardarFiliacion,
       },
-      { onSuccess: () => navigate(fichaPath) },
+      { onSuccess: volverAFicha },
     );
   };
 

@@ -14,5 +14,6 @@ export function useDatosFinancierosEmpleado(empleadoId: string) {
   return useQuery({
     queryKey: datosFinancierosKey.byEmpleado(empleadoId),
     queryFn: () => datosFinancierosService.getByEmpleado(empleadoId),
+    enabled: Boolean(empleadoId),
   });
 }
