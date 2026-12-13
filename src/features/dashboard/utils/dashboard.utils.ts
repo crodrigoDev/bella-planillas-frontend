@@ -18,6 +18,22 @@ export const formatNombreMes = (periodo: string): string =>
   formatPeriodo(periodo).split(" de ")[0];
 
 /**
+ * Devuelve las 5 fechas laborables (lunes a viernes) a partir de `desde` en formato YYYY-MM-DD sin desfase horario
+ */
+export const getFechasSemana = (desde: string): string[] => {
+  const inicio = parseFechaUtc(desde);
+
+  return Array.from({ length: 5 }, (_, offset) => {
+    const fecha = new Date(inicio);
+    fecha.setUTCDate(inicio.getUTCDate() + offset);
+    const mes = String(fecha.getUTCMonth() + 1).padStart(2, "0");
+    const dia = String(fecha.getUTCDate()).padStart(2, "0");
+
+    return `${fecha.getUTCFullYear()}-${mes}-${dia}`;
+  });
+};
+
+/**
  * Convierte una fecha YYYY-MM-DD en `Date` a medianoche UTC, para formatear y sumar días sin desfase horario
  */
 export const parseFechaUtc = (isoDate: string): Date => {

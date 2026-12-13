@@ -42,7 +42,7 @@ import {
   formatDiaMesCorto,
   formatDiaSemanaCorto,
   formatPorcentaje,
-  parseFechaUtc,
+  getFechasSemana,
 } from "../utils/dashboard.utils";
 
 interface WeeklyAttendanceProps {
@@ -115,19 +115,25 @@ const AVG_LABEL: Record<IndicadorAsistencia, string> = {
   faltas: "faltas",
 };
 
-/** Genera las 5 fechas laborables (lunes a viernes) a partir de `desde` sin desfase horario */
-const getFechasSemana = (desde: string): string[] => {
-  const inicio = parseFechaUtc(desde);
+interface EnlaceCierreMensualProps {
+  periodo: string;
+}
 
-  return Array.from({ length: 5 }, (_, offset) => {
-    const fecha = new Date(inicio);
-    fecha.setUTCDate(inicio.getUTCDate() + offset);
-    const mes = String(fecha.getUTCMonth() + 1).padStart(2, "0");
-    const dia = String(fecha.getUTCDate()).padStart(2, "0");
-
-    return `${fecha.getUTCFullYear()}-${mes}-${dia}`;
-  });
-};
+/** Enlace directo al cierre mensual del periodo indicado */
+function EnlaceCierreMensual({ periodo }: EnlaceCierreMensualProps) {
+  return (
+    <Link
+      to={`${ROUTE_PATHS.asistencia.cierreMensual}?periodo=${periodo}`}
+      className="group inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span>Ir al cierre mensual</span>
+      <ArrowRight
+        className="size-3.5 transition-transform group-hover:translate-x-0.5"
+        aria-hidden="true"
+      />
+    </Link>
+  );
+}
 
 interface DiaTickProps {
   x?: number | string;
@@ -190,8 +196,10 @@ export function WeeklyAttendance({
     dias_empleado_sin_jornada,
   } = asistencia;
 
-  const sinAsistencia =
-    dias.length === 0 || dias.every((dia) => dia.esperados === 0);
+  const sinCierre = dias.length === 0 || ultima_actualizacion === null;
+  const sinLaborables =
+    !sinCierre && dias.every((dia) => dia.esperados === 0);
+  const sinAsistencia = sinCierre || sinLaborables;
 
   const diasPorFecha = new Map(
     dias.map((dia) => [toDateInput(dia.fecha), dia]),
@@ -303,12 +311,24 @@ export function WeeklyAttendance({
           })}
         </div>
 
-        {sinAsistencia ? (
-          <div className="flex h-60 flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-4 text-center">
+        {sinCierre ? (
+          <div className="flex h-60 flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 text-center">
+            <div className="space-y-1">
+              <p className="font-medium">
+                {esMesActual
+                  ? "Aún no hay asistencia calculada para esta semana"
+                  : `No hay asistencia calculada en la semana del ${formatDiaMesCorto(desde)} al ${formatDiaMesCorto(hasta)}`}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Se muestra cuando se calcula el cierre mensual del mes.
+              </p>
+            </div>
+            <EnlaceCierreMensual periodo={periodo} />
+          </div>
+        ) : sinLaborables ? (
+          <div className="flex h-60 flex-col items-center justify-center rounded-lg border border-dashed px-4 text-center">
             <p className="font-medium">
-              {esMesActual
-                ? "Todavía no hay asistencia registrada esta semana"
-                : `No hay asistencia registrada en la semana del ${formatDiaMesCorto(desde)} al ${formatDiaMesCorto(hasta)}`}
+              No hubo días laborables en esta semana (feriados o descansos)
             </p>
           </div>
         ) : porRevisar ? (
@@ -324,16 +344,7 @@ export function WeeklyAttendance({
                 {textoPorRevisar}
               </p>
             </div>
-            <Link
-              to={`${ROUTE_PATHS.asistencia.cierreMensual}?periodo=${periodo}`}
-              className="group inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span>Ir al cierre mensual</span>
-              <ArrowRight
-                className="size-3.5 transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
+            <EnlaceCierreMensual periodo={periodo} />
           </div>
         ) : (
           <>
