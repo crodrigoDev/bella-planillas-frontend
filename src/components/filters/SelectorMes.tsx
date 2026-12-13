@@ -13,6 +13,8 @@ interface SelectorMesProps {
   onChange: (periodo: string) => void;
   /** Primer mes que se puede ver (YYYY-MM); antes del ingreso no hay datos */
   periodoMinimo?: string;
+  /** Último mes que se puede elegir (YYYY-MM); si se indica, prevalece sobre `permitirFuturos` */
+  periodoMaximo?: string;
   /** Permite elegir meses posteriores al mes actual */
   permitirFuturos?: boolean;
 }
@@ -22,14 +24,19 @@ interface SelectorMesProps {
  *
  * @remarks
  * Por defecto no deja pasar del mes actual ni ir antes de `periodoMinimo` si se indica.
+ * Si se pasa `periodoMaximo`, ese tope reemplaza al límite del mes actual.
  */
 export function SelectorMes({
   periodo,
   onChange,
   periodoMinimo,
+  periodoMaximo,
   permitirFuturos = false,
 }: SelectorMesProps) {
-  const bloqueadoSiguiente = !permitirFuturos && periodo >= getPeriodoActual();
+  const bloqueadoSiguiente =
+    periodoMaximo !== undefined
+      ? periodo >= periodoMaximo
+      : !permitirFuturos && periodo >= getPeriodoActual();
   const esPrimerMes = periodoMinimo !== undefined && periodo <= periodoMinimo;
 
   return (

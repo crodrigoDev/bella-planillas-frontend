@@ -1,10 +1,13 @@
-import { Controller, FormProvider, useForm } from "react-hook-form";
+import { TriangleAlertIcon } from "lucide-react";
+import { Controller, FormProvider } from "react-hook-form";
 
 import { ErrorAlert } from "@/components/feedback/ErrorAlert";
+import { TONE_BADGE } from "@/components/feedback/statusTone.config";
 import { SelectorMes } from "@/components/filters/SelectorMes";
 import { FormField } from "@/components/form/FormField";
 import { ModalFormFooter } from "@/components/form/ModalFormFooter";
 import { TextField } from "@/components/form/TextField";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Dialog,
   DialogContent,
@@ -12,22 +15,25 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { getTodayIsoDate } from "@/lib/date.utils";
 import { formatCurrency, toTitleCase } from "@/lib/format.utils";
-import { getPeriodoActual } from "@/lib/periodo.utils";
-import { useRegistrarDesembolso } from "../hooks/useDesembolsoActions";
 import {
-  desembolsoResolver,
-  type DesembolsoFormDatos,
-  type DesembolsoFormValues,
-} from "../schemas/desembolso.schema";
+  MESES_MAXIMOS_DESCUENTO,
+  MESES_PREVIOS_DESCUENTO,
+} from "../config/desembolsos.config";
+import { useRegistrarDesembolsoForm } from "../hooks/useRegistrarDesembolsoForm";
 import type { AdelantoPendiente } from "../types/desembolsos.types";
+import {
+  getTextoMeses,
+  getTextoMesesPrevios,
+} from "../utils/desembolsos.utils";
 
 interface RegistrarDesembolsoModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   adelanto: AdelantoPendiente | null;
 }
+
+const DESCRIPCION_MES_DESCUENTO = `Desde ${getTextoMesesPrevios(MESES_PREVIOS_DESCUENTO)} a la entrega hasta ${getTextoMeses(MESES_MAXIMOS_DESCUENTO)} después. Se descontará en la planilla de ese mes, que debe seguir abierta.`;
 
 /**
  * Modal para registrar la entrega de un adelanto de sueldo aprobado
@@ -65,41 +71,20 @@ function RegistrarDesembolsoForm({
   adelanto,
   onClose,
 }: RegistrarDesembolsoFormProps) {
-  const mutation = useRegistrarDesembolso();
-  const hoy = getTodayIsoDate();
-
-  const methods = useForm<
-    DesembolsoFormValues,
-    unknown,
-    DesembolsoFormDatos
-  >({
-    resolver: desembolsoResolver,
-    defaultValues: {
-      fecha: hoy,
-      periodo_descuento: getPeriodoActual(),
-      referencia: "",
-    },
-  });
-
-  const onSubmit = (datos: DesembolsoFormDatos) => {
-    mutation.mutate(
-      {
-        solicitud_id: adelanto.id,
-        fecha: datos.fecha,
-        periodo_descuento: datos.periodo_descuento,
-        referencia: datos.referencia,
-      },
-      { onSuccess: onClose },
-    );
-  };
+  const {
+    methods,
+    handleSubmit,
+    hoy,
+    fechaMinima,
+    periodoMinimo,
+    periodoMaximo,
+    isPending,
+    error,
+  } = useRegistrarDesembolsoForm({ adelanto, onClose });
 
   return (
     <FormProvider {...methods}>
-      <form
-        onSubmit={methods.handleSubmit(onSubmit)}
-        noValidate
-        className="grid gap-4"
-      >
+      <form onSubmit={handleSubmit} noValidate className="grid gap-4">
         <DialogHeader>
           <DialogTitle>Registrar entrega de adelanto</DialogTitle>
           <DialogDescription>
@@ -125,6 +110,7 @@ function RegistrarDesembolsoForm({
           label="Fecha de entrega"
           required
           type="date"
+          min={fechaMinima || undefined}
           max={hoy}
         />
 
@@ -132,7 +118,7 @@ function RegistrarDesembolsoForm({
           name="periodo_descuento"
           label="Mes de descuento"
           required
-          description="El monto se descontará en la planilla de ese mes, así que debe ser un mes que todavía no se haya validado."
+          description={DESCRIPCION_MES_DESCUENTO}
         >
           {() => (
             <Controller
@@ -143,7 +129,8 @@ function RegistrarDesembolsoForm({
                   <SelectorMes
                     periodo={field.value}
                     onChange={field.onChange}
-                    permitirFuturos
+                    periodoMinimo={periodoMinimo}
+                    periodoMaximo={periodoMaximo}
                   />
                 </div>
               )}
@@ -160,13 +147,21 @@ function RegistrarDesembolsoForm({
           description="Entre 5 y 200 caracteres."
         />
 
+        <Alert className={TONE_BADGE.warning}>
+          <TriangleAlertIcon aria-hidden />
+          <AlertDescription className="text-warning-soft-foreground">
+            Revisa la fecha y el mes antes de registrar: la entrega no se puede
+            corregir ni anular después.
+          </AlertDescription>
+        </Alert>
+
         <ErrorAlert
-          error={mutation.error}
+          error={error}
           title="No se pudo registrar la entrega"
         />
 
         <ModalFormFooter
-          isPending={mutation.isPending}
+          isPending={isPending}
           submitLabel="Registrar entrega"
           loadingText="Registrando…"
         />
