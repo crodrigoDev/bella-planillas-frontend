@@ -11,6 +11,7 @@ import { AreaDistribution } from "@/features/dashboard/components/AreaDistributi
 import { BirthdaysList } from "@/features/dashboard/components/BirthdaysList";
 import { CierreAsistenciaResumen } from "@/features/dashboard/components/CierreAsistenciaResumen";
 import { ContratosPorVencer } from "@/features/dashboard/components/ContratosPorVencer";
+import { DashboardContador } from "@/features/dashboard/components/DashboardContador";
 import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { PendingRequests } from "@/features/dashboard/components/PendingRequests";
 import { WeeklyAttendance } from "@/features/dashboard/components/WeeklyAttendance";
@@ -235,22 +236,27 @@ function DashboardRrhh() {
 }
 
 /**
- * Pantalla de inicio de la aplicación; muestra el resumen de RRHH solo para ese rol
+ * Pantalla de inicio de la aplicación; muestra el dashboard de RRHH o el de Nómina según el rol
  */
 export default function DashboardPage() {
   const { session } = useAuth();
+  const rol = session?.usuario.rol;
 
-  if (session?.usuario.rol !== "RRHH") {
-    return (
-      <section aria-labelledby="dashboard-title" className="flex flex-col gap-6">
-        <PageHeader
-          id="dashboard-title"
-          title="Inicio"
-          description="Bienvenido al sistema de gestión de personal y planillas."
-        />
-      </section>
-    );
+  if (rol === "RRHH") {
+    return <DashboardRrhh />;
   }
 
-  return <DashboardRrhh />;
+  if (rol === "CONTADOR") {
+    return <DashboardContador />;
+  }
+
+  return (
+    <section aria-labelledby="dashboard-title" className="flex flex-col gap-6">
+      <PageHeader
+        id="dashboard-title"
+        title="Inicio"
+        description="Bienvenido al sistema de gestión de personal y planillas."
+      />
+    </section>
+  );
 }

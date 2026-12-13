@@ -8,7 +8,11 @@ import {
 import { Link } from "react-router-dom";
 import { Bar, BarChart, Cell, XAxis, YAxis } from "recharts";
 
-import { TONE_BADGE } from "@/components/feedback/statusTone.config";
+import {
+  TONE_BADGE,
+  TONE_TEXT,
+  type StatusTone,
+} from "@/components/feedback/statusTone.config";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
@@ -23,7 +27,13 @@ export interface KpiComparacion {
 interface KpiCardProps {
   title: string;
   value: string | number;
-  delta: KpiDelta;
+  delta?: KpiDelta;
+  /** Texto breve de contexto debajo de la cifra o de la variación */
+  subtitle?: string;
+  /** Tono opcional para resaltar el texto de contexto */
+  subtitleTone?: StatusTone;
+  /** Muestra la cifra atenuada cuando el indicador no pudo cargarse */
+  unavailable?: boolean;
   icon: LucideIcon;
   /** Clases de color del contenedor del icono usando tokens del tema */
   iconClassName?: string;
@@ -97,13 +107,16 @@ export function KpiCard({
   title,
   value,
   delta,
+  subtitle,
+  subtitleTone,
+  unavailable,
   icon: Icon,
   iconClassName,
   comparacion,
   linkTo,
   linkLabel,
 }: KpiCardProps) {
-  const TrendIcon = TREND_ICON[delta.tendencia];
+  const TrendIcon = delta ? TREND_ICON[delta.tendencia] : null;
 
   return (
     <Card className="h-full justify-between">
@@ -124,18 +137,37 @@ export function KpiCard({
 
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0 space-y-2.5">
-            <p className="text-4xl leading-none font-semibold tracking-tight tabular-nums">
-              {value}
-            </p>
-            <span
+            <p
               className={cn(
-                "inline-flex items-center gap-1 rounded-full border py-0.5 pr-2.5 pl-1.5 text-xs font-medium",
-                TONE_BADGE[delta.tone],
+                "leading-none font-semibold tracking-tight tabular-nums",
+                unavailable ? "text-2xl text-muted-foreground" : "text-4xl",
               )}
             >
-              <TrendIcon className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>{delta.texto}</span>
-            </span>
+              {value}
+            </p>
+            {delta && TrendIcon && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full border py-0.5 pr-2.5 pl-1.5 text-xs font-medium",
+                  TONE_BADGE[delta.tone],
+                )}
+              >
+                <TrendIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{delta.texto}</span>
+              </span>
+            )}
+            {subtitle && (
+              <p
+                className={cn(
+                  "text-xs",
+                  subtitleTone
+                    ? cn("font-medium", TONE_TEXT[subtitleTone])
+                    : "text-muted-foreground",
+                )}
+              >
+                {subtitle}
+              </p>
+            )}
           </div>
           {comparacion && <KpiComparacionBars comparacion={comparacion} />}
         </div>
