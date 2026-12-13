@@ -6,11 +6,14 @@ const EMPLEADOS_STALE_TIME = 5 * 60_000;
 /**
  * Obtiene los colaboradores activos para elegir uno al generar planillas
  */
-export function useEmpleadosActivosPlanillas(search?: string) {
+export function useEmpleadosActivosPlanillas(
+  search?: string,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useCatalogo(
     ["planillas", "empleados-activos", search ?? ""],
     () => planillasCatalogosService.listEmpleadosActivos(search),
-    { staleTime: EMPLEADOS_STALE_TIME, keepPrevious: true },
+    { staleTime: EMPLEADOS_STALE_TIME, keepPrevious: true, enabled },
   );
 }
 

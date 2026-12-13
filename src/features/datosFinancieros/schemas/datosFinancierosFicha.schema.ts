@@ -5,12 +5,15 @@ import {
 } from "@jyp/shared-contracts";
 
 import { zodResolverOptions } from "@/lib/zodMessages.utils";
+import { CAMPOS_SCTR_OMITIDOS } from "../config/datosFinancieros.config";
 
 interface Opciones {
   /** Indica si un régimen de pensión (por su id) es el de las AFP */
   esRegimenAfp: (idRegimen: string) => boolean;
   /** En la edición, un CUSPP ya guardado no se vuelve a pedir: llega enmascarado */
   cusppRegistrado: boolean;
+  /** Si se pide y exige la fecha de filiación a la AFP (el contador no la gestiona) */
+  incluirFiliacion?: boolean;
 }
 
 /**
@@ -18,16 +21,22 @@ interface Opciones {
  *
  * @remarks
  * Parte del esquema del contrato, que es el que valida el backend, sin el
- * `empleado_id` (lo pone la ficha). Repite la regla del backend: con AFP son
- * obligatorios la administradora, el CUSPP y la comisión. La fecha de filiación
- * se guarda en el empleado: se pide aquí porque cambiar a AFP la necesita, y
- * quien usa el esquema la envía aparte, antes que los datos financieros.
+ * `empleado_id` (lo pone la ficha) ni los campos de SCTR (todavía no se editan
+ * desde la app y, si se envían, sobrescribirían los valores guardados con los
+ * valores por defecto). Repite la regla del backend: con AFP son obligatorios
+ * la administradora, el CUSPP y la comisión. La fecha de filiación se guarda en
+ * el empleado: se pide aquí porque cambiar a AFP la necesita cuando la pantalla
+ * permite editarla, y quien usa el esquema la envía aparte.
  */
 export const createDatosFinancierosFichaSchema = ({
   esRegimenAfp,
   cusppRegistrado,
+  incluirFiliacion = true,
 }: Opciones) =>
-  CrearDatoFinancieroSchema.omit({ empleado_id: true })
+  CrearDatoFinancieroSchema.omit({
+    empleado_id: true,
+    ...CAMPOS_SCTR_OMITIDOS,
+  } as const)
     // La fecha de filiación se guarda en el empleado: se reutiliza su regla
     .extend({
       afp_fecha_filiacion: CrearEmpleadoSchema.shape.afp_fecha_filiacion,
@@ -39,8 +48,11 @@ export const createDatosFinancierosFichaSchema = ({
         const camposAfp: [string, unknown][] = [
           ["id_tipo_afp", datos.id_tipo_afp],
           ["tipo_comision", datos.tipo_comision],
-          ["afp_fecha_filiacion", datos.afp_fecha_filiacion],
         ];
+
+        if (incluirFiliacion) {
+          camposAfp.push(["afp_fecha_filiacion", datos.afp_fecha_filiacion]);
+        }
 
         if (!cusppRegistrado) camposAfp.push(["cuspp", datos.cuspp]);
 

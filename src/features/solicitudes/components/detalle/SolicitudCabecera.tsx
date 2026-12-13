@@ -70,6 +70,8 @@ interface SolicitudCabeceraProps {
   solicitud: SolicitudDetalle;
   acciones: AccionesSolicitud;
   onAccion: (accion: AccionSolicitud) => void;
+  /** En solo lectura oculta los botones de resolución y anulación */
+  soloLectura?: boolean;
 }
 
 /**
@@ -78,14 +80,15 @@ interface SolicitudCabeceraProps {
  * @remarks
  * Con la solicitud abierta, las acciones que no se pueden hacer siguen
  * visibles, deshabilitadas, con el motivo en un tooltip (por ejemplo, que otra
- * persona la tomó). Con veredicto (aprobada, rechazada o anulada) no hay
- * acciones y los botones se ocultan.
+ * persona la tomó). Con veredicto (aprobada, rechazada o anulada) o en modo
+ * solo lectura no hay acciones y los botones se ocultan.
  */
 export function SolicitudCabecera({
   id,
   solicitud,
   acciones,
   onAccion,
+  soloLectura = false,
 }: SolicitudCabeceraProps) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-3">
@@ -104,7 +107,7 @@ export function SolicitudCabecera({
         </p>
       </div>
 
-      {estaAbierta(solicitud.estado) && (
+      {!soloLectura && estaAbierta(solicitud.estado) && (
         <div className="flex flex-wrap gap-2">
           <AccionTexto
             label="Tomar"

@@ -227,7 +227,10 @@ function DashboardRrhh() {
               periodo={periodoDatos}
               esMesActual={esMesActual}
             />
-            <PendingRequests solicitudes={data.solicitudes_tramite} />
+            <PendingRequests
+              solicitudes={data.solicitudes_tramite}
+              esMesActual={esMesActual}
+            />
           </div>
         </div>
       )}

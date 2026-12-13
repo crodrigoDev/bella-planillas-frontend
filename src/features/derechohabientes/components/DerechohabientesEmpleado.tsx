@@ -21,14 +21,13 @@ interface DerechohabientesEmpleadoProps {
  * Pestaña Derechohabientes de la ficha: los familiares registrados del empleado
  *
  * @remarks
- * Se puede agregar un familiar, adjuntar sus sustentos y quitarlo (el aviso
- * ofrece deshacer). El backend todavía no permite editar sus datos.
+ * Se puede agregar un familiar, adjuntar y abrir sus sustentos y quitarlo (el
+ * aviso ofrece deshacer). El backend todavía no permite editar sus datos.
  *
- * Los quitados salen en una sección aparte con la opción de reactivar, pero
- * solo cuando el listado los traiga (`activo: false`, mejora DH-F3 del
- * backend); hoy solo llegan los activos. El backend no valida la reactivación,
- * así que aquí se bloquea si el empleado está de baja o si ya hay un activo con
- * el mismo documento.
+ * Los quitados (`activo: false`) salen en una sección aparte con la opción de
+ * reactivar. Aunque el backend valida la reactivación, aquí se mantiene el
+ * bloqueo visual del botón si el empleado está de baja o si ya hay un activo
+ * con el mismo documento.
  */
 export function DerechohabientesEmpleado({
   empleadoId,

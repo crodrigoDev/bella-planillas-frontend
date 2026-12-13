@@ -13,20 +13,30 @@ interface SelectorMesProps {
   onChange: (periodo: string) => void;
   /** Primer mes que se puede ver (YYYY-MM); antes del ingreso no hay datos */
   periodoMinimo?: string;
+  /** Último mes que se puede elegir (YYYY-MM); si se indica, prevalece sobre `permitirFuturos` */
+  periodoMaximo?: string;
+  /** Permite elegir meses posteriores al mes actual */
+  permitirFuturos?: boolean;
 }
 
 /**
  * Selector de mes con flechas para ir al anterior y al siguiente
  *
  * @remarks
- * No deja pasar del mes actual ni ir antes de `periodoMinimo` si se indica.
+ * Por defecto no deja pasar del mes actual ni ir antes de `periodoMinimo` si se indica.
+ * Si se pasa `periodoMaximo`, ese tope reemplaza al límite del mes actual.
  */
 export function SelectorMes({
   periodo,
   onChange,
   periodoMinimo,
+  periodoMaximo,
+  permitirFuturos = false,
 }: SelectorMesProps) {
-  const esMesActual = periodo >= getPeriodoActual();
+  const bloqueadoSiguiente =
+    periodoMaximo !== undefined
+      ? periodo >= periodoMaximo
+      : !permitirFuturos && periodo >= getPeriodoActual();
   const esPrimerMes = periodoMinimo !== undefined && periodo <= periodoMinimo;
 
   return (
@@ -54,7 +64,7 @@ export function SelectorMes({
         variant="outline"
         size="icon"
         aria-label="Mes siguiente"
-        disabled={esMesActual}
+        disabled={bloqueadoSiguiente}
         onClick={() => onChange(shiftPeriodo(periodo, 1))}
       >
         <ChevronRightIcon />

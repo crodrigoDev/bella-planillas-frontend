@@ -1,10 +1,10 @@
-import type {
-  ActualizarDatoFinancieroDto,
-  CrearDatoFinancieroDto,
-} from "@jyp/shared-contracts";
+import type { ActualizarDatoFinancieroDto } from "@jyp/shared-contracts";
 
 import { useMutationConAviso } from "@/hooks/useMutationConAviso";
-import { datosFinancierosService } from "../services/datosFinancieros.service";
+import {
+  datosFinancierosService,
+  type CrearDatosFinancierosDto,
+} from "../services/datosFinancieros.service";
 import { datosFinancierosKey } from "./useDatosFinancieros";
 
 /** Datos que se envían y, antes, el guardado de la fecha de filiación si cambió */
@@ -20,7 +20,7 @@ export function useCrearDatosFinancieros(empleadoId: string) {
     mutationFn: async ({
       dto,
       guardarFiliacion,
-    }: Guardado<Omit<CrearDatoFinancieroDto, "empleado_id">>) => {
+    }: Guardado<CrearDatosFinancierosDto>) => {
       await guardarFiliacion?.();
       await datosFinancierosService.crear(empleadoId, dto);
     },

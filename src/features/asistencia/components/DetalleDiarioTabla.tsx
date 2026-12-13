@@ -13,8 +13,8 @@ import { DetalleDiarioFila } from "./DetalleDiarioFila";
 
 interface DetalleDiarioTablaProps {
   dias: DiaAsistencia[];
-  /** Jornada vigente del empleado, para el subtítulo */
-  jornada: string;
+  /** Jornada vigente del empleado, para el subtítulo (opcional en solo lectura) */
+  jornada?: string;
   /** Si se pueden resolver días; con el mes aprobado no se puede */
   puedeResolver: boolean;
   onResolver: (fecha: string) => void;
@@ -48,7 +48,11 @@ export function DetalleDiarioTabla({
           </span>
           <div>
             <h3 className="text-sm font-semibold">Detalle día por día</h3>
-            <p className="text-xs text-muted-foreground">Jornada: {jornada}</p>
+            {jornada && (
+              <p className="text-xs text-muted-foreground">
+                Jornada: {jornada}
+              </p>
+            )}
           </div>
         </div>
         <p className="text-xs text-muted-foreground">

@@ -48,6 +48,13 @@ export const ROUTE_PATHS = {
     planillas: "/planillas",
     detallePlanilla: "/planillas/:id",
     novedades: "/novedades",
+    adelantos: "/nomina/adelantos",
+    catalogos: "/nomina/catalogos",
+    colaboradores: "/nomina/colaboradores",
+    datosColaborador: "/nomina/colaboradores/:id",
+    datosColaboradorContratos: "/nomina/colaboradores/:id/contratos",
+    datosColaboradorAsistencia: "/nomina/colaboradores/:id/asistencia",
+    editarDatosPago: "/nomina/colaboradores/:id/datos-pago/editar",
     exportaciones: "/exportaciones",
   },
 
@@ -127,3 +134,17 @@ export const buildNovedadesPath = ({
     ? `${ROUTE_PATHS.nomina.novedades}?${query}`
     : ROUTE_PATHS.nomina.novedades;
 };
+
+/**
+ * Arma la ruta de un colaborador en el módulo de nómina
+ *
+ * @param section - Pestaña ("contratos", "asistencia"); sin ella, la pestaña Datos de pago
+ */
+export const buildDatosColaboradorPath = (id: string, section?: string): string =>
+  `${ROUTE_PATHS.nomina.colaboradores}/${id}${section ? `/${section}` : ""}`;
+
+/**
+ * Arma la ruta para registrar o editar los datos de pago de un colaborador en nómina
+ */
+export const buildEditarDatosPagoPath = (id: string): string =>
+  buildDatosColaboradorPath(id, "datos-pago/editar");

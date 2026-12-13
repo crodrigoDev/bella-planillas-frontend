@@ -21,3 +21,9 @@ export interface MiPerfil {
   ultimo_acceso: string | null;
   empleado: PerfilEmpleado | null;
 }
+
+/** Cuerpo enviado para cambiar la contraseña de la cuenta con sesión */
+export interface CambiarPasswordDto {
+  password_actual: string;
+  nueva_password: string;
+}

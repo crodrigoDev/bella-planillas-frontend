@@ -8,7 +8,7 @@ import { ErrorAlert } from "@/components/feedback/ErrorAlert";
 import { PageHeader } from "@/components/page/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { useEmpleadosCatalogos } from "@/features/empleados/hooks/useCatalogos";
+import { useAreasCatalogo } from "@/features/empleados/hooks/useCatalogos";
 import { SolicitudModales } from "@/features/solicitudes/components/modals/SolicitudModales";
 import { EstadoTabs } from "@/features/solicitudes/components/listado/EstadoTabs";
 import { SolicitudesToolbar } from "@/features/solicitudes/components/listado/SolicitudesToolbar";
@@ -19,6 +19,7 @@ import type {
   AccionSolicitud,
   Solicitud,
 } from "@/features/solicitudes/types/solicitudes.types";
+import { esSoloLecturaSolicitudes } from "@/features/solicitudes/utils/solicitudes.utils";
 import { usePaginacionServidor } from "@/hooks/usePaginacionServidor";
 
 const NO_SOLICITUDES: Solicitud[] = [];
@@ -34,6 +35,7 @@ const NO_SOLICITUDES: Solicitud[] = [];
 export default function SolicitudesPage() {
   const navigate = useNavigate();
   const { session } = useAuth();
+  const soloLectura = esSoloLecturaSolicitudes(session?.usuario.rol);
   const [accionRapida, setAccionRapida] = useState<{
     solicitud: Solicitud;
     accion: AccionSolicitud;
@@ -47,9 +49,17 @@ export default function SolicitudesPage() {
     setFechas,
     clearFilters,
   } = useSolicitudesFilters();
-  const { areas } = useEmpleadosCatalogos();
+
+  const effectiveFilters = soloLectura
+    ? { ...filters, area_id: undefined }
+    : filters;
+  const effectiveHasActiveFilters = soloLectura
+    ? Boolean(filters.search || filters.tipo || filters.fecha_desde || filters.fecha_hasta)
+    : hasActiveFilters;
+
+  const areas = useAreasCatalogo(!soloLectura);
   const { data, isLoading, isFetching, isPlaceholderData, error, refetch } =
-    useSolicitudes(filters);
+    useSolicitudes(effectiveFilters);
 
   const { pagination, onPaginationChange } = usePaginacionServidor({
     page: filters.page,
@@ -63,6 +73,7 @@ export default function SolicitudesPage() {
     onVerDetalle: (solicitud) => navigate(buildSolicitudPath(solicitud.id)),
     onAccion: (solicitud, accion) => setAccionRapida({ solicitud, accion }),
     userId: session?.usuario.id,
+    soloLectura,
   });
 
   return (
@@ -75,19 +86,22 @@ export default function SolicitudesPage() {
         title="Solicitudes"
         description="Vacaciones, permisos, licencias y otras solicitudes de los colaboradores"
         action={
-          <Button
-            nativeButton={false}
-            render={<Link to={ROUTE_PATHS.gestionPersonal.nuevaSolicitud} />}
-          >
-            <PlusIcon data-icon="inline-start" />
-            Nueva solicitud
-          </Button>
+          soloLectura ? undefined : (
+            <Button
+              nativeButton={false}
+              render={<Link to={ROUTE_PATHS.gestionPersonal.nuevaSolicitud} />}
+            >
+              <PlusIcon data-icon="inline-start" />
+              Nueva solicitud
+            </Button>
+          )
         }
       />
 
       <SolicitudesToolbar
-        filters={filters}
-        hasActiveFilters={hasActiveFilters}
+        filters={effectiveFilters}
+        hasActiveFilters={effectiveHasActiveFilters}
+        soloLectura={soloLectura}
         areas={areas.data}
         areasLoading={areas.isLoading}
         onFilterChange={setFilter}
@@ -116,14 +130,14 @@ export default function SolicitudesPage() {
         isLoading={isLoading}
         isFetching={isFetching}
         emptyMessage={
-          hasActiveFilters || filters.estado
+          effectiveHasActiveFilters || filters.estado
             ? "No hay solicitudes con estos filtros"
             : "Todavía no hay solicitudes registradas"
         }
         itemLabel="solicitudes"
       />
 
-      {accionRapida && (
+      {!soloLectura && accionRapida && (
         <SolicitudModales
           solicitud={accionRapida.solicitud}
           colaboradorNombre={accionRapida.solicitud.colaborador.nombre_completo}

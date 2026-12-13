@@ -18,8 +18,7 @@ import { RegistroFooter } from "./RegistroFooter";
 
 const resolver = zodResolver(DatosContratoSchema, zodResolverOptions);
 
-// Valores del formulario antes de validar: la modalidad tiene un valor por
-// defecto en el contrato y todavía es opcional.
+// Valores del formulario antes de validar
 type DatosContratoFormValues = Parameters<typeof resolver>[0];
 
 /**
@@ -73,6 +72,7 @@ export function DatosContratoForm() {
           <SelectField
             name="tipo_modalidad"
             label="Modalidad"
+            required
             options={modalidades.data}
             placeholder="Selecciona una modalidad"
             isLoading={modalidades.isLoading}
@@ -87,6 +87,7 @@ export function DatosContratoForm() {
             <TextField
               name="fecha_fin"
               label="Fecha de fin"
+              required
               optional
               type="date"
             />

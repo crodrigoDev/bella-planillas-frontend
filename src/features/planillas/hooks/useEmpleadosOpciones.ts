@@ -11,14 +11,16 @@ const BUSQUEDA_DEBOUNCE_MS = 300;
 /**
  * Provee opciones de colaboradores activos con búsqueda con debounce para combobox
  */
-export function useEmpleadosBusqueda() {
+export function useEmpleadosBusqueda({
+  enabled = true,
+}: { enabled?: boolean } = {}) {
   const [search, setSearch] = useState("");
   const { run: debouncedSearch, cancel } = useDebouncedCallback(
     (next: string) => setSearch(next.trim()),
     BUSQUEDA_DEBOUNCE_MS,
   );
 
-  const query = useEmpleadosActivosPlanillas(search);
+  const query = useEmpleadosActivosPlanillas(search, { enabled });
 
   const resetSearch = () => {
     cancel();

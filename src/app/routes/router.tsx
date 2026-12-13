@@ -51,6 +51,17 @@ const DETALLE_EMPLEADO_TABS = [
   },
 ];
 
+const DETALLE_COLABORADOR_NOMINA_TABS = [
+  {
+    path: ROUTE_PATHS.nomina.datosColaboradorContratos,
+    lazy: lazyPage(() => import("@/pages/nomina/ColaboradorContratosPage")),
+  },
+  {
+    path: ROUTE_PATHS.nomina.datosColaboradorAsistencia,
+    lazy: lazyPage(() => import("@/pages/nomina/ColaboradorAsistenciaPage")),
+  },
+];
+
 /**
  * Relaciona las URLs de la aplicación con sus páginas y layouts.
  *
@@ -368,6 +379,74 @@ export const router = createBrowserRouter([
                 lazy: lazyPage(
                   () => import("@/pages/novedades/NovedadesPage"),
                 ),
+              },
+            ],
+          },
+          {
+            element: <RoleRoute path={ROUTE_PATHS.nomina.adelantos} />,
+            children: [
+              {
+                path: ROUTE_PATHS.nomina.adelantos,
+                lazy: lazyPage(
+                  () => import("@/pages/nomina/AdelantosPage"),
+                ),
+              },
+            ],
+          },
+          {
+            element: <RoleRoute path={ROUTE_PATHS.nomina.catalogos} />,
+            children: [
+              {
+                path: ROUTE_PATHS.nomina.catalogos,
+                lazy: lazyPage(
+                  () => import("@/pages/nomina/CatalogosPage"),
+                ),
+              },
+            ],
+          },
+          {
+            element: <RoleRoute path={ROUTE_PATHS.nomina.colaboradores} />,
+            children: [
+              {
+                path: ROUTE_PATHS.nomina.colaboradores,
+                lazy: lazyPage(
+                  () => import("@/pages/nomina/ColaboradoresPage"),
+                ),
+              },
+            ],
+          },
+          {
+            element: <RoleRoute path={ROUTE_PATHS.nomina.editarDatosPago} />,
+            children: [
+              {
+                path: ROUTE_PATHS.nomina.editarDatosPago,
+                lazy: lazyPage(
+                  () => import("@/pages/nomina/EditarDatosPagoPage"),
+                ),
+              },
+            ],
+          },
+          {
+            element: <RoleRoute path={ROUTE_PATHS.nomina.datosColaborador} />,
+            children: [
+              {
+                path: ROUTE_PATHS.nomina.datosColaborador,
+                lazy: lazyPage(
+                  () => import("@/pages/nomina/ColaboradorNominaLayout"),
+                ),
+                // Cada pestaña del colaborador es una ruta hija con su propio permiso
+                children: [
+                  {
+                    index: true,
+                    lazy: lazyPage(
+                      () => import("@/pages/nomina/DatosColaboradorPage"),
+                    ),
+                  },
+                  ...DETALLE_COLABORADOR_NOMINA_TABS.map(({ path, lazy }) => ({
+                    element: <RoleRoute path={path} />,
+                    children: [{ path, lazy }],
+                  })),
+                ],
               },
             ],
           },

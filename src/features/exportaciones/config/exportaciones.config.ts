@@ -4,6 +4,8 @@ import type {
   CampoConceptoPlame,
   EstadoCorreo,
   EstadoExportacion,
+  TipoCuentaAbonoBcp,
+  TipoCuentaCargoBcp,
   TipoExportacionDisponible,
 } from "../types/exportaciones.types";
 
@@ -27,6 +29,11 @@ export const TIPOS_EXPORTACION: Record<
     descripcion:
       "Archivos de jornada y remuneraciones para importar en el PDT PLAME de SUNAT.",
   },
+  BCP_HABERES: {
+    label: "Haberes BCP",
+    descripcion:
+      "Archivo de abonos de sueldo para cargar en la banca por internet del BCP.",
+  },
 };
 
 /** Orden en el que se ofrecen los formatos en el formulario */
@@ -38,6 +45,27 @@ export const TIPOS_EXPORTACION_OPCIONES: readonly {
   { tipo: "COSTOS", ...TIPOS_EXPORTACION.COSTOS },
   { tipo: "BOLETAS", ...TIPOS_EXPORTACION.BOLETAS },
   { tipo: "PLAME", ...TIPOS_EXPORTACION.PLAME },
+  { tipo: "BCP_HABERES", ...TIPOS_EXPORTACION.BCP_HABERES },
+];
+
+/** Tipos de cuenta de cargo para el archivo de haberes BCP */
+export const TIPOS_CUENTA_CARGO_BCP: readonly {
+  value: TipoCuentaCargoBcp;
+  label: string;
+}[] = [
+  { value: "C", label: "Corriente" },
+  { value: "M", label: "Maestra" },
+];
+
+/** Tipos de cuenta de abono por colaborador para el archivo de haberes BCP */
+export const TIPOS_CUENTA_ABONO_BCP: readonly {
+  value: TipoCuentaAbonoBcp;
+  label: string;
+}[] = [
+  { value: "A", label: "Ahorros" },
+  { value: "C", label: "Corriente" },
+  { value: "M", label: "Maestra" },
+  { value: "B", label: "Interbancaria (CCI)" },
 ];
 
 /** Etiqueta y tono de insignia para cada estado de exportación */

@@ -24,6 +24,8 @@ interface ColaboradorSelectProps {
   isLoading?: boolean;
   /** Se llama con el texto escrito cuando se deja de teclear */
   onSearchChange: (search: string) => void;
+  /** Se llama cuando la lista desplegable se abre o se cierra */
+  onOpenChange?: (open: boolean) => void;
   /** Nombre del elegido cuando no está en `options` (por ejemplo, el id viene de la URL) */
   selectedLabel?: string;
   placeholder?: string;
@@ -48,6 +50,7 @@ export function ColaboradorSelect({
   options,
   isLoading = false,
   onSearchChange,
+  onOpenChange,
   selectedLabel,
   placeholder = "Busca por nombre o documento",
   id,
@@ -90,6 +93,7 @@ export function ColaboradorSelect({
       value={selected}
       itemToStringLabel={(item) => item.label}
       isItemEqualToValue={(item, current) => item.value === current.value}
+      onOpenChange={(open) => onOpenChange?.(open)}
       onValueChange={(next) => {
         setChosen(next);
         onChange(next?.value);

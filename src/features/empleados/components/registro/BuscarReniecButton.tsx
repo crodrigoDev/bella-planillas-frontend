@@ -3,7 +3,6 @@ import { useFormContext, useWatch } from "react-hook-form";
 
 import { ErrorAlert } from "@/components/feedback/ErrorAlert";
 import { LoadingButton } from "@/components/form/LoadingButton";
-import { getOptionLabel } from "@/lib/catalogos.utils";
 import { useTiposDocumento } from "../../hooks/useCatalogos";
 import { useDatosReniec } from "../../hooks/useDatosReniec";
 
@@ -18,8 +17,10 @@ export function BuscarReniecButton() {
 
   const tiposDocumento = useTiposDocumento();
 
-  const tipoLabel = getOptionLabel(tiposDocumento.data, documentoId);
-  const esDni = tipoLabel.trim().toUpperCase() === "DNI";
+  const tipoSeleccionado = tiposDocumento.data?.find(
+    (tipo) => tipo.value === documentoId,
+  );
+  const esDni = tipoSeleccionado?.codigo.trim().toUpperCase() === "DNI";
   const dniLimpio = (nroDocumento ?? "").trim();
   const puedeBuscar = esDni && /^\d{8}$/.test(dniLimpio);
 

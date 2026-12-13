@@ -35,7 +35,9 @@ import {
 interface ContratoItemProps {
   contrato: Contrato;
   /** Si el empleado está de baja, no se puede renovar su contrato */
-  empleadoActivo: boolean;
+  empleadoActivo?: boolean;
+  /** En solo lectura oculta las acciones y no permite abrir el PDF */
+  soloLectura?: boolean;
 }
 
 /**
@@ -45,7 +47,11 @@ interface ContratoItemProps {
  * Un contrato vigente con fecha de fin muestra una barra con lo que ya
  * transcurrió y los días que faltan; los demás se ven más discretos.
  */
-export function ContratoItem({ contrato, empleadoActivo }: ContratoItemProps) {
+export function ContratoItem({
+  contrato,
+  empleadoActivo = false,
+  soloLectura = false,
+}: ContratoItemProps) {
   const [openModal, setOpenModal] = useState<ContratoModal | null>(null);
   const modalidades = useModalidadesContrato();
 
@@ -130,14 +136,21 @@ export function ContratoItem({ contrato, empleadoActivo }: ContratoItemProps) {
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {contrato.tiene_archivo ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setOpenModal("verPdf")}
-              >
-                <FileTextIcon data-icon="inline-start" />
-                Ver PDF
-              </Button>
+              soloLectura ? (
+                <span className="inline-flex h-9 items-center gap-1.5 rounded-md bg-muted px-3 text-sm text-muted-foreground">
+                  <FileTextIcon className="size-4" aria-hidden />
+                  PDF adjunto
+                </span>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setOpenModal("verPdf")}
+                >
+                  <FileTextIcon data-icon="inline-start" />
+                  Ver PDF
+                </Button>
+              )
             ) : (
               <span className="inline-flex h-9 items-center gap-1.5 rounded-md bg-muted px-3 text-sm text-muted-foreground">
                 <FileXIcon className="size-4" aria-hidden />
@@ -147,45 +160,49 @@ export function ContratoItem({ contrato, empleadoActivo }: ContratoItemProps) {
             {contrato.es_prorroga && <ContratoProrroga />}
           </div>
 
-          <div className="flex items-center gap-1">
-            {puedeEditar(contrato) && (
+          {!soloLectura && (
+            <div className="flex items-center gap-1">
+              {puedeEditar(contrato) && (
+                <AccionButton
+                  label="Editar"
+                  icon={PencilIcon}
+                  onClick={() => setOpenModal("editar")}
+                />
+              )}
+              {puedeSubirPdf(contrato) && (
+                <AccionButton
+                  label="Adjuntar PDF"
+                  icon={UploadIcon}
+                  onClick={() => setOpenModal("subirPdf")}
+                  tone="info"
+                />
+              )}
+              {puedeRenovar(contrato, empleadoActivo) && (
+                <AccionButton
+                  label="Renovar"
+                  icon={RefreshCwIcon}
+                  onClick={() => setOpenModal("renovar")}
+                  tone="success"
+                />
+              )}
               <AccionButton
-                label="Editar"
-                icon={PencilIcon}
-                onClick={() => setOpenModal("editar")}
+                label="Anular"
+                icon={CircleXIcon}
+                onClick={() => setOpenModal("anular")}
+                tone="danger"
               />
-            )}
-            {puedeSubirPdf(contrato) && (
-              <AccionButton
-                label="Adjuntar PDF"
-                icon={UploadIcon}
-                onClick={() => setOpenModal("subirPdf")}
-                tone="info"
-              />
-            )}
-            {puedeRenovar(contrato, empleadoActivo) && (
-              <AccionButton
-                label="Renovar"
-                icon={RefreshCwIcon}
-                onClick={() => setOpenModal("renovar")}
-                tone="success"
-              />
-            )}
-            <AccionButton
-              label="Anular"
-              icon={CircleXIcon}
-              onClick={() => setOpenModal("anular")}
-              tone="danger"
-            />
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
-      <ContratoModales
-        contrato={contrato}
-        openModal={openModal}
-        onClose={() => setOpenModal(null)}
-      />
+      {!soloLectura && (
+        <ContratoModales
+          contrato={contrato}
+          openModal={openModal}
+          onClose={() => setOpenModal(null)}
+        />
+      )}
     </li>
   );
 }

@@ -1,25 +1,35 @@
 import { useMutation } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 
+import { ROUTE_PATHS } from "@/app/routes/path";
 import { ErrorAlert } from "@/components/feedback/ErrorAlert";
 import { PageHeader } from "@/components/page/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useAuthStore } from "@/features/auth/store/auth.store";
 import { ColaboradorPerfilCard } from "@/features/perfil/components/ColaboradorPerfilCard";
 import { CuentaCard } from "@/features/perfil/components/CuentaCard";
 import { PerfilCabecera } from "@/features/perfil/components/PerfilCabecera";
 import { useMiPerfil } from "@/features/perfil/hooks/useMiPerfil";
 
 /**
- * Mi perfil: los datos de la cuenta con sesión y su colaborador, de solo lectura
- *
- * @remarks
- * El backend no tiene cómo editar el perfil ni cambiar la contraseña con la
- * sesión iniciada. Lo único que se hace desde aquí es cerrar sesión.
+ * Mi perfil: los datos de la cuenta con sesión, cambio de contraseña y colaborador
  */
 export default function PerfilPage() {
+  const navigate = useNavigate();
   const { logout } = useAuth();
   const { data, isLoading, error, refetch } = useMiPerfil();
   const logoutMutation = useMutation({ mutationFn: logout, retry: false });
+
+  const handlePasswordChanged = async () => {
+    try {
+      await logout();
+    } catch {
+      // El cambio de contraseña ya cerró la sesión en el servidor; si falla el logout HTTP igual se limpia en memoria
+      useAuthStore.getState().clearSession();
+    }
+    navigate(ROUTE_PATHS.auth.login, { replace: true });
+  };
 
   return (
     <section
@@ -52,7 +62,10 @@ export default function PerfilPage() {
             onLogout={() => logoutMutation.mutate()}
           />
           <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
-            <CuentaCard perfil={data} />
+            <CuentaCard
+              perfil={data}
+              onPasswordChanged={handlePasswordChanged}
+            />
             <ColaboradorPerfilCard empleado={data.empleado} />
           </div>
         </>

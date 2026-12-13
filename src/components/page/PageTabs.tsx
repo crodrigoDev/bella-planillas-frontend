@@ -11,6 +11,8 @@ export interface PageTab {
   end?: boolean;
   /** Si se indica, manda sobre la URL: sirve cuando todas las pestañas comparten ruta y cambia un parámetro */
   active?: boolean;
+  /** Estado de navegación que se conserva al cambiar de pestaña */
+  state?: unknown;
 }
 
 interface PageTabsProps {
@@ -70,6 +72,7 @@ export function PageTabs({ tabs, label }: PageTabsProps) {
         <Link
           key={tab.to}
           to={tab.to}
+          state={tab.state}
           aria-current={index === activeIndex ? "page" : undefined}
           className={cn(
             "mb-2 inline-flex h-7 shrink-0 items-center rounded-lg px-2.5 text-sm font-medium transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50",

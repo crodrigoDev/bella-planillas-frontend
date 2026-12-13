@@ -1,3 +1,5 @@
+import type { TipoDocumentoCatalogoDto } from "@jyp/shared-contracts";
+
 import { protectedHttpClient } from "@/lib/api/protectedHttpClient";
 import type {
   ApiResponse,
@@ -6,11 +8,6 @@ import type {
 import { CATALOGO_LIMIT, toOptions } from "@/lib/catalogos.utils";
 import type { SelectOption } from "@/lib/types/options.types";
 import type { Empleado, EmpleadoRelacion } from "../types/empleados.types";
-
-interface TipoDocumentoCatalogo {
-  id: string;
-  tipo_documento: string;
-}
 
 /**
  * Obtiene las listas de opciones que usan el listado y el registro de empleados
@@ -79,14 +76,17 @@ export const catalogosService = {
   },
 
   /** Consulta los tipos de documento (DNI, CE, pasaporte...) */
-  listTiposDocumento: async (): Promise<SelectOption[]> => {
+  listTiposDocumento: async (): Promise<
+    (SelectOption & { codigo: string })[]
+  > => {
     const response = await protectedHttpClient.get<
-      ApiResponse<TipoDocumentoCatalogo[]>
+      ApiResponse<TipoDocumentoCatalogoDto[]>
     >("/core/catalogos/tipos-documento");
 
-    return response.data.data.map(({ id, tipo_documento }) => ({
+    return response.data.data.map(({ id, codigo }) => ({
       value: id,
-      label: tipo_documento,
+      label: codigo,
+      codigo,
     }));
   },
 };

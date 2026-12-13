@@ -56,3 +56,21 @@ export const REGIMEN_SALUD_OPTIONS: SelectOption[] = [
 
 /** Regímenes de salud que piden los datos de la EPS */
 export const REGIMENES_SALUD_CON_EPS = ["EPS", "ESSALUD_Y_EPS"];
+
+/**
+ * Campos de SCTR que la aplicación todavía no edita y se omiten al validar y enviar
+ *
+ * @remarks
+ * Al tener valores por defecto en el esquema compartido, incluirlos
+ * sobrescribiría lo guardado en el servidor.
+ */
+export const CAMPOS_SCTR_OMITIDOS = {
+  sctr_salud: true,
+  sctr_salud_condicion: true,
+  sctr_salud_entidad: true,
+  sctr_salud_tasa: true,
+  sctr_pension: true,
+  sctr_pension_condicion: true,
+  sctr_pension_entidad: true,
+  sctr_pension_tasa: true,
+} as const;

@@ -29,6 +29,14 @@ export const ESTADO_DIA: Record<string, { label: string; tone: StatusTone }> = {
   NO_EVALUADO: { label: "Sin evaluar", tone: "neutral" },
   DESCANSO_SEMANAL: { label: "Descanso semanal", tone: "neutral" },
   FERIADO_O_DESCANSO_ACORDADO: { label: "Feriado o descanso", tone: "neutral" },
+  TRABAJO_DESCANSO: {
+    label: "Trabajó en su descanso (se paga)",
+    tone: "info",
+  },
+  DESCANSO_SUSTITUTORIO: {
+    label: "Descanso sustitutorio",
+    tone: "info",
+  },
   FUERA_DE_VINCULO: { label: "Fuera del vínculo", tone: "neutral" },
 };
 
@@ -60,6 +68,8 @@ export const ALERTA_LABELS: Record<string, string> = {
     "La incapacidad médica requiere revisar subsidios",
   JORNADA_NO_SOPORTADA_POR_EL_ALCANCE_DE_40_O_48_HORAS:
     "La jornada no está soportada (solo de 40 o 48 horas)",
+  TRABAJO_EN_DESCANSO_REQUIERE_LIQUIDACION_ESPECIFICA:
+    "Trabajó en un día de descanso: falta decidir si se paga o se compensa",
 };
 
 /** Tipos de marcación, con los valores que acepta el contrato */

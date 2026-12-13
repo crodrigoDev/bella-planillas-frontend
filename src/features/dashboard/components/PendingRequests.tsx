@@ -9,6 +9,7 @@ import {
   Card,
   CardAction,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -22,12 +23,16 @@ import { formatDetalleSolicitud } from "../utils/dashboard.utils";
 
 interface PendingRequestsProps {
   solicitudes: DashboardRrhhResponseDto["solicitudes_tramite"];
+  esMesActual: boolean;
 }
 
 /**
  * Lista las solicitudes pendientes o en revisión próximas a atender
  */
-export function PendingRequests({ solicitudes }: PendingRequestsProps) {
+export function PendingRequests({
+  solicitudes,
+  esMesActual,
+}: PendingRequestsProps) {
   const { total_pendientes, proximas } = solicitudes;
 
   return (
@@ -37,9 +42,16 @@ export function PendingRequests({ solicitudes }: PendingRequestsProps) {
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-info-soft text-info-soft-foreground">
             <Inbox className="size-4" aria-hidden="true" />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle>Solicitudes en trámite</CardTitle>
-            <Badge variant="secondary">{total_pendientes} en trámite</Badge>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle>Solicitudes en trámite</CardTitle>
+              <Badge variant="secondary">{total_pendientes} en trámite</Badge>
+            </div>
+            {!esMesActual && (
+              <CardDescription className="text-xs">
+                Pendientes a hoy; no dependen del mes elegido
+              </CardDescription>
+            )}
           </div>
         </div>
 

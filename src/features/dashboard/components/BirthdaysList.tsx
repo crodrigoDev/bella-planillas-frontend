@@ -25,6 +25,19 @@ interface BirthdaysListProps {
   esMesActual: boolean;
 }
 
+const INICIALES_CLASS = {
+  hoy: "border-success-border bg-success-soft text-success-soft-foreground",
+  pasado: "border-border bg-muted text-muted-foreground",
+  proximo: "border-primary/20 bg-primary/10 text-primary",
+} as const;
+
+const getInicialesClass = (esHoy: boolean, yaPaso: boolean): string => {
+  if (esHoy) return INICIALES_CLASS.hoy;
+  if (yaPaso) return INICIALES_CLASS.pasado;
+
+  return INICIALES_CLASS.proximo;
+};
+
 /**
  * Lista de cumpleaños de colaboradores activos durante el mes seleccionado
  */
@@ -65,6 +78,8 @@ export function BirthdaysList({
             {primeros.map((persona) => {
               const esHoy =
                 esMesActual && persona.mes === hoyMes && persona.dia === hoyDia;
+              const yaPaso =
+                esMesActual && persona.mes === hoyMes && persona.dia < hoyDia;
 
               return (
                 <div
@@ -76,9 +91,7 @@ export function BirthdaysList({
                       aria-hidden="true"
                       className={cn(
                         "flex size-8 shrink-0 items-center justify-center rounded-lg border text-xs font-semibold",
-                        esHoy
-                          ? "border-success-border bg-success-soft text-success-soft-foreground"
-                          : "border-primary/20 bg-primary/10 text-primary",
+                        getInicialesClass(esHoy, yaPaso),
                       )}
                     >
                       {getIniciales(persona.nombre_completo)}
@@ -86,7 +99,12 @@ export function BirthdaysList({
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium">
+                        <span
+                          className={cn(
+                            "truncate text-sm font-medium",
+                            yaPaso && "text-muted-foreground",
+                          )}
+                        >
                           {persona.nombre_completo}
                         </span>
                         {esHoy && <StatusBadge tone="success">Hoy</StatusBadge>}
@@ -97,7 +115,12 @@ export function BirthdaysList({
                     </div>
                   </div>
 
-                  <span className="shrink-0 text-xs font-medium text-foreground">
+                  <span
+                    className={cn(
+                      "shrink-0 text-xs font-medium",
+                      yaPaso ? "text-muted-foreground" : "text-foreground",
+                    )}
+                  >
                     {formatDiaMesLargo(persona.dia, persona.mes)}
                   </span>
                 </div>

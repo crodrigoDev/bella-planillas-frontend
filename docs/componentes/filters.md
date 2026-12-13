@@ -109,14 +109,17 @@ Etiqueta de un filtro aplicado, con botón para quitarlo.
 
 ## SelectorMes
 
-Selector de mes (`YYYY-MM`) con flechas para ir al mes anterior y al siguiente; bloquea
-los meses futuros y, si se indica `periodoMinimo`, los anteriores a esa fecha.
+Selector de mes (`YYYY-MM`) con flechas para ir al mes anterior y al siguiente; por
+defecto bloquea los meses futuros y, si se indican `periodoMinimo` o `periodoMaximo`,
+limita el rango a esas fechas (`periodoMaximo` manda sobre `permitirFuturos`).
 
 | Prop | Tipo | Notas |
 | --- | --- | --- |
 | `periodo` | `string` | Mes mostrado (`YYYY-MM`) |
 | `onChange` | `(periodo: string) => void` | Recibe el nuevo mes `YYYY-MM` |
 | `periodoMinimo` | `string?` | Primer mes seleccionable (`YYYY-MM`) |
+| `periodoMaximo` | `string?` | Último mes seleccionable (`YYYY-MM`); si se indica, prevalece sobre `permitirFuturos` |
+| `permitirFuturos` | `boolean?` | Permite avanzar más allá del mes actual cuando no hay `periodoMaximo` (por defecto `false`) |
 
 ```tsx
 <SelectorMes periodo={filters.periodo} onChange={onPeriodoChange} />

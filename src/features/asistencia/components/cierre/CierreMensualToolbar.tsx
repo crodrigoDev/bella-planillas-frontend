@@ -13,6 +13,8 @@ import type {
 interface CierreMensualToolbarProps {
   filters: IncidenciaFilters;
   hasActiveFilters: boolean;
+  /** Oculta el filtro de área cuando el rol no tiene acceso al catálogo de áreas */
+  soloLectura?: boolean;
   /** Áreas activas; las trae la página para no depender de otra feature */
   areas: SelectOption[] | undefined;
   areasLoading: boolean;
@@ -30,6 +32,7 @@ interface CierreMensualToolbarProps {
 export function CierreMensualToolbar({
   filters,
   hasActiveFilters,
+  soloLectura = false,
   areas,
   areasLoading,
   onPeriodoChange,
@@ -39,14 +42,16 @@ export function CierreMensualToolbar({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <SelectorMes periodo={filters.periodo} onChange={onPeriodoChange} />
-      <FilterSelect
-        ariaLabel="Filtrar por área"
-        allLabel="Todas las áreas"
-        options={areas ?? []}
-        value={filters.area_id}
-        onChange={(value) => onFilterChange("area_id", value)}
-        isLoading={areasLoading}
-      />
+      {!soloLectura && (
+        <FilterSelect
+          ariaLabel="Filtrar por área"
+          allLabel="Todas las áreas"
+          options={areas ?? []}
+          value={filters.area_id}
+          onChange={(value) => onFilterChange("area_id", value)}
+          isLoading={areasLoading}
+        />
+      )}
       <FilterSelect
         ariaLabel="Filtrar por estado"
         allLabel="Todos los estados"

@@ -27,7 +27,8 @@ import {
   useIncidencias,
 } from "@/features/asistencia/hooks/useIncidencias";
 import type { Incidencia } from "@/features/asistencia/types/incidencias.types";
-import { useEmpleadosCatalogos } from "@/features/empleados/hooks/useCatalogos";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useAreasCatalogo } from "@/features/empleados/hooks/useCatalogos";
 import { usePaginacionServidor } from "@/hooks/usePaginacionServidor";
 import { getOptionLabel } from "@/lib/catalogos.utils";
 import { formatPeriodo } from "@/lib/periodo.utils";
@@ -51,6 +52,8 @@ type ModalAbierto =
  * depende del filtro de área.
  */
 export default function CierreMensualPage() {
+  const { session } = useAuth();
+  const soloLectura = session?.usuario.rol === "CONTADOR";
   const {
     filters,
     hasActiveFilters,
@@ -67,10 +70,20 @@ export default function CierreMensualPage() {
     incidencia: Incidencia;
     accion: AccionResumen;
   } | null>(null);
-  const { areas } = useEmpleadosCatalogos();
+  const effectiveFilters = soloLectura
+    ? { ...filters, area_id: undefined }
+    : filters;
+  const effectiveHasActiveFilters = soloLectura
+    ? filters.estado !== undefined || filters.busqueda !== undefined
+    : hasActiveFilters;
+
+  const areas = useAreasCatalogo(!soloLectura);
   const { data, isLoading, isFetching, isPlaceholderData, error, refetch } =
-    useIncidencias(filters);
-  const conteoVista = useConteoIncidencias(filters.periodo, filters.area_id);
+    useIncidencias(effectiveFilters);
+  const conteoVista = useConteoIncidencias(
+    filters.periodo,
+    effectiveFilters.area_id,
+  );
   // Sin filtro de área comparte la consulta con la de arriba
   const conteoMes = useConteoIncidencias(filters.periodo);
 
@@ -83,6 +96,7 @@ export default function CierreMensualPage() {
   });
 
   const columns = getCierreMensualColumns({
+    soloLectura,
     onAprobar: (incidencia) => setModal({ tipo: "aprobarFila", incidencia }),
     onRechazar: (incidencia) => {
       setFilaResolver({ incidencia, accion: "RECHAZAR" });
@@ -101,8 +115,8 @@ export default function CierreMensualPage() {
       : pendientesMes > MAX_APROBACION_MES
         ? `Hay más de ${MAX_APROBACION_MES} pendientes: apruébalos por colaborador.`
         : null;
-  const areaNombre = filters.area_id
-    ? getOptionLabel(areas.data ?? [], filters.area_id)
+  const areaNombre = effectiveFilters.area_id
+    ? getOptionLabel(areas.data ?? [], effectiveFilters.area_id)
     : undefined;
 
   const openGenerar = () => setModal({ tipo: "generar" });
@@ -111,7 +125,10 @@ export default function CierreMensualPage() {
   };
 
   const sinResumenes =
-    !isLoading && !error && !hasActiveFilters && data?.pagination.total === 0;
+    !isLoading &&
+    !error &&
+    !effectiveHasActiveFilters &&
+    data?.pagination.total === 0;
 
   return (
     <section
@@ -121,35 +138,42 @@ export default function CierreMensualPage() {
       <PageHeader
         id="cierre-mensual-title"
         title="Cierre mensual"
-        description="Genera y aprueba el resumen de asistencia del mes de todos los colaboradores"
+        description={
+          soloLectura
+            ? "Revisa si la asistencia del mes ya está aprobada antes de generar planillas."
+            : "Genera y aprueba el resumen de asistencia del mes de todos los colaboradores"
+        }
         action={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={openGenerar}>
-              <PlayIcon data-icon="inline-start" />
-              Generar mes
-            </Button>
-            <Tooltip>
-              {/* El span deja que el tooltip funcione aunque el botón esté deshabilitado */}
-              <TooltipTrigger render={<span />}>
-                <Button
-                  disabled={motivoNoAprobarMes !== null}
-                  onClick={() => setModal({ tipo: "aprobarMes" })}
-                >
-                  <CheckIcon data-icon="inline-start" />
-                  Aprobar mes
-                </Button>
-              </TooltipTrigger>
-              {motivoNoAprobarMes && (
-                <TooltipContent>{motivoNoAprobarMes}</TooltipContent>
-              )}
-            </Tooltip>
-          </div>
+          soloLectura ? undefined : (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={openGenerar}>
+                <PlayIcon data-icon="inline-start" />
+                Generar mes
+              </Button>
+              <Tooltip>
+                {/* El span deja que el tooltip funcione aunque el botón esté deshabilitado */}
+                <TooltipTrigger render={<span />}>
+                  <Button
+                    disabled={motivoNoAprobarMes !== null}
+                    onClick={() => setModal({ tipo: "aprobarMes" })}
+                  >
+                    <CheckIcon data-icon="inline-start" />
+                    Aprobar mes
+                  </Button>
+                </TooltipTrigger>
+                {motivoNoAprobarMes && (
+                  <TooltipContent>{motivoNoAprobarMes}</TooltipContent>
+                )}
+              </Tooltip>
+            </div>
+          )
         }
       />
 
       <CierreMensualToolbar
-        filters={filters}
-        hasActiveFilters={hasActiveFilters}
+        filters={effectiveFilters}
+        hasActiveFilters={effectiveHasActiveFilters}
+        soloLectura={soloLectura}
         areas={areas.data}
         areasLoading={areas.isLoading}
         onPeriodoChange={setPeriodo}
@@ -168,8 +192,16 @@ export default function CierreMensualPage() {
       {sinResumenes ? (
         <EmptyState
           title={`Sin resúmenes de ${formatPeriodo(filters.periodo)}`}
-          description="Todavía no se calculó la asistencia de este mes. Genera el mes para revisarlo y aprobarlo."
-          action={<Button onClick={openGenerar}>Generar mes</Button>}
+          description={
+            soloLectura
+              ? "Recursos Humanos todavía no generó el cierre de este mes."
+              : "Todavía no se calculó la asistencia de este mes. Genera el mes para revisarlo y aprobarlo."
+          }
+          action={
+            soloLectura ? undefined : (
+              <Button onClick={openGenerar}>Generar mes</Button>
+            )
+          }
         />
       ) : (
         <DataTable
@@ -185,34 +217,38 @@ export default function CierreMensualPage() {
         />
       )}
 
-      <GenerarMesModal
-        periodo={filters.periodo}
-        areaId={filters.area_id}
-        areaNombre={areaNombre}
-        open={modal?.tipo === "generar"}
-        onOpenChange={handleOpenChange}
-      />
-      <AprobarMesModal
-        periodo={filters.periodo}
-        pendientes={pendientesMes}
-        open={modal?.tipo === "aprobarMes"}
-        onOpenChange={handleOpenChange}
-      />
-      <AprobarResumenModal
-        empleadoId={
-          modal?.tipo === "aprobarFila" ? modal.incidencia.empleado_id : ""
-        }
-        periodo={filters.periodo}
-        open={modal?.tipo === "aprobarFila"}
-        onOpenChange={handleOpenChange}
-      />
-      <ResolverResumenModal
-        empleadoId={filaResolver?.incidencia.empleado_id ?? ""}
-        periodo={filaResolver?.incidencia.periodo ?? filters.periodo}
-        accion={filaResolver?.accion ?? "RECHAZAR"}
-        open={modal?.tipo === "resolverFila"}
-        onOpenChange={handleOpenChange}
-      />
+      {!soloLectura && (
+        <>
+          <GenerarMesModal
+            periodo={filters.periodo}
+            areaId={filters.area_id}
+            areaNombre={areaNombre}
+            open={modal?.tipo === "generar"}
+            onOpenChange={handleOpenChange}
+          />
+          <AprobarMesModal
+            periodo={filters.periodo}
+            pendientes={pendientesMes}
+            open={modal?.tipo === "aprobarMes"}
+            onOpenChange={handleOpenChange}
+          />
+          <AprobarResumenModal
+            empleadoId={
+              modal?.tipo === "aprobarFila" ? modal.incidencia.empleado_id : ""
+            }
+            periodo={filters.periodo}
+            open={modal?.tipo === "aprobarFila"}
+            onOpenChange={handleOpenChange}
+          />
+          <ResolverResumenModal
+            empleadoId={filaResolver?.incidencia.empleado_id ?? ""}
+            periodo={filaResolver?.incidencia.periodo ?? filters.periodo}
+            accion={filaResolver?.accion ?? "RECHAZAR"}
+            open={modal?.tipo === "resolverFila"}
+            onOpenChange={handleOpenChange}
+          />
+        </>
+      )}
     </section>
   );
 }

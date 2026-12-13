@@ -62,7 +62,7 @@ parámetro (`?estado=...`), cada pestaña manda `active`. Exporta el tipo `PageT
 
 | Prop | Tipo | Notas |
 | --- | --- | --- |
-| `tabs` | `PageTab[]` | `{ to: string; label: ReactNode; end?: boolean; active?: boolean }`. `end` = activa solo con la ruta exacta; `active` manda sobre la URL |
+| `tabs` | `PageTab[]` | `{ to: string; label: ReactNode; end?: boolean; active?: boolean; state?: unknown }`. `end` = activa solo con la ruta exacta; `active` manda sobre la URL; `state` se pasa al enlace |
 | `label` | `string` | Descripción de la navegación para lectores de pantalla |
 
 ```tsx
@@ -85,6 +85,7 @@ No sirve para los enlaces de auth, forbidden y not-found, que tienen otro diseñ
 | Prop | Tipo | Notas |
 | --- | --- | --- |
 | `to` | `string` | Ruta a la que vuelve |
+| `state` | `unknown?` | Estado de navegación opcional al volver |
 | `children` | `ReactNode` | Texto del enlace |
 
 ```tsx

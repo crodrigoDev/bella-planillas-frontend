@@ -12,6 +12,8 @@ export const planillasKey = {
   lists: () => ["planillas", "list"] as const,
   list: (filters: PlanillasFilters) =>
     ["planillas", "list", filters] as const,
+  validadasAll: () => ["planillas", "validadas"] as const,
+  validadas: (periodo: string) => ["planillas", "validadas", periodo] as const,
   detail: (id: string) => ["planillas", "detail", id] as const,
   trabajo: (trabajoId: string) =>
     ["planillas", "trabajo", trabajoId] as const,
@@ -23,10 +25,14 @@ export const planillasKey = {
  * @remarks
  * Conserva visible la página anterior mientras llega la siguiente.
  */
-export function usePlanillas(filters: PlanillasFilters) {
+export function usePlanillas(
+  filters: PlanillasFilters,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: planillasKey.list(filters),
     queryFn: () => planillasService.list(filters),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }

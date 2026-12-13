@@ -14,9 +14,10 @@ lo envuelve en su `useCatalogos.ts`.
 | --- | --- | --- |
 | `key` | `readonly unknown[]` | Va después de `"catalogos"` |
 | `queryFn` | `() => Promise<T>` | Llama al servicio |
-| `options` | `{ staleTime?, keepPrevious? }?` | Opcional |
+| `options` | `{ staleTime?, keepPrevious?, enabled? }?` | Opcional |
 | `options.staleTime` | `number?` | Por defecto 30 minutos |
 | `options.keepPrevious` | `boolean?` | Conserva la lista anterior mientras llega la nueva; para catálogos con búsqueda |
+| `options.enabled` | `boolean?` | Por defecto `true`; permite omitir la petición |
 
 ```ts
 export function useModalidadesContrato() {

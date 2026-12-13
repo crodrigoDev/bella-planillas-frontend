@@ -1,3 +1,4 @@
+import { formatPeriodo } from "@/lib/periodo.utils";
 import {
   CONCEPTOS_PLAME,
   ESTADO_CORREO_RESUMEN,
@@ -10,6 +11,7 @@ import type {
   CorreoExportacion,
   EstadoCorreo,
   EstadoExportacion,
+  TipoCuentaAbonoBcp,
   TipoExportacionDisponible,
 } from "../types/exportaciones.types";
 
@@ -100,4 +102,81 @@ export const contarCorreosPorEstado = (
       },
     ];
   });
+};
+
+const REFERENCIA_BCP_REGEX = /^[A-Z0-9 .()#/@&-]+$/;
+
+/**
+ * Obtiene la fecha de hoy en formato YYYY-MM-DD según la hora de Lima
+ */
+export const getHoyLimaIsoDate = (): string => {
+  const partes = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Lima",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+
+  const get = (tipo: string) =>
+    partes.find((parte) => parte.type === tipo)?.value ?? "";
+
+  return `${get("year")}-${get("month")}-${get("day")}`;
+};
+
+/**
+ * Quita tildes y pasa a mayúsculas como lo hace el generador de haberes BCP
+ */
+export const normalizarTextoBcp = (valor: string): string =>
+  valor
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .trim();
+
+/**
+ * Comprueba que la referencia cumpla el largo y los caracteres permitidos por el BCP
+ */
+export const esReferenciaBcpValida = (valor: string): boolean => {
+  const normalizada = normalizarTextoBcp(valor);
+
+  return (
+    normalizada.length >= 1 &&
+    normalizada.length <= 40 &&
+    REFERENCIA_BCP_REGEX.test(normalizada)
+  );
+};
+
+/**
+ * Referencia sugerida para el pago de haberes de un periodo ("HABERES DICIEMBRE 2026")
+ */
+export const getReferenciaBcpPorDefecto = (periodo: string): string => {
+  const textoMes = formatPeriodo(periodo).replace(/ de /i, " ");
+
+  return normalizarTextoBcp(`HABERES ${textoMes}`).slice(0, 40);
+};
+
+/**
+ * Indica si el nombre del banco corresponde al Banco de Crédito del Perú (BCP)
+ */
+export const esBancoBcp = (bancoNombre: string | null | undefined): boolean => {
+  if (!bancoNombre?.trim()) return false;
+
+  const normalizado = normalizarTextoBcp(bancoNombre);
+
+  return normalizado.includes("BCP") || normalizado.includes("BANCO DE CREDITO");
+};
+
+/**
+ * Sugiere el tipo de cuenta de abono BCP a partir del banco y tipo de cuenta de sueldo
+ */
+export const sugerirTipoCuentaAbonoBcp = (
+  bancoNombre: string | null | undefined,
+  tipoCuentaSueldo: string | null | undefined,
+): TipoCuentaAbonoBcp | "" => {
+  if (!bancoNombre?.trim()) return "";
+  if (!esBancoBcp(bancoNombre)) return "B";
+  if (tipoCuentaSueldo === "AHORROS" || tipoCuentaSueldo === "SUELDO") return "A";
+  if (tipoCuentaSueldo === "CORRIENTE") return "C";
+
+  return "";
 };
