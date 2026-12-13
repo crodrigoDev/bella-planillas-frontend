@@ -51,7 +51,8 @@ export function PlanillasPendientesCard({
           <>
             <ul className="divide-y">
               {visibles.map((planilla) => {
-                const { label, tone } = ESTADO_PLANILLA_DASHBOARD[planilla.estado];
+                const { label, tone } =
+                  ESTADO_PLANILLA_DASHBOARD[planilla.estado];
 
                 return (
                   <li key={planilla.id}>

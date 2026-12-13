@@ -1,6 +1,6 @@
-import { Hourglass, Receipt, ShieldCheck, Wallet } from "lucide-react";
+import { Banknote, Hourglass, ShieldCheck, Wallet } from "lucide-react";
 
-import { ROUTE_PATHS } from "@/app/routes/path";
+import { buildNovedadesPath, ROUTE_PATHS } from "@/app/routes/path";
 import { ErrorAlert } from "@/components/feedback/ErrorAlert";
 import { SelectorMes } from "@/components/filters/SelectorMes";
 import { PageHeader } from "@/components/page/PageHeader";
@@ -11,15 +11,13 @@ import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { PlanillasPendientesCard } from "@/features/dashboard/components/PlanillasPendientesCard";
 import { useDashboardContador } from "@/features/dashboard/hooks/useDashboardContador";
 import { useDashboardFilters } from "@/features/dashboard/hooks/useDashboardFilters";
-import { buildKpiDelta } from "@/features/dashboard/utils/dashboard.utils";
 import {
   buildDeltaMonto,
   calcularIndicadores,
   formatMontoCorto,
 } from "@/features/dashboard/utils/dashboardContador.utils";
+import { formatCurrency } from "@/lib/format.utils";
 import { cn } from "@/lib/utils";
-
-const PERIODO_MINIMO = "1992-01";
 
 function DashboardContadorSkeleton() {
   return (
@@ -68,11 +66,12 @@ function DashboardContadorSkeleton() {
 /**
  * Resumen de nómina del periodo para el contador
  */
-export default function DashboardContador() {
+export function DashboardContador() {
   const { periodo, setPeriodo } = useDashboardFilters();
   const { data, isLoading, isPlaceholderData, error, refetch } =
     useDashboardContador(periodo);
   const indicadores = data ? calcularIndicadores(data) : null;
+  const mostrarComparacionNeto = Boolean(data?.anterior && data.anterior.total > 0);
 
   return (
     <section
@@ -82,14 +81,8 @@ export default function DashboardContador() {
       <PageHeader
         id="dashboard-title"
         title="Dashboard de Nómina"
-        description="Resumen de planillas y validaciones del periodo"
-        action={
-          <SelectorMes
-            periodo={periodo}
-            onChange={setPeriodo}
-            periodoMinimo={PERIODO_MINIMO}
-          />
-        }
+        description="Resumen de planillas, validaciones y pendientes del periodo"
+        action={<SelectorMes periodo={periodo} onChange={setPeriodo} />}
       />
 
       <ErrorAlert
@@ -110,65 +103,83 @@ export default function DashboardContador() {
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <KpiCard
-              title="Planillas del periodo"
-              value={data.actual.total}
-              delta={buildKpiDelta(
-                data.actual.total - data.anterior.total,
-                data.anterior.periodo,
-                { positivoEsBueno: true },
-              )}
-              icon={Receipt}
-              iconClassName="bg-primary/10 text-primary"
-              comparacion={{
-                anterior: data.anterior.total,
-                actual: data.actual.total,
-              }}
+              title="Avance del mes"
+              value={`${indicadores.validadas} de ${indicadores.universo}`}
+              subtitle={
+                indicadores.universo === 0
+                  ? "Aún no hay colaboradores con asistencia generada"
+                  : data.asistencia
+                    ? "Colaboradores con planilla validada o declarada"
+                    : "Planillas validadas o declaradas"
+              }
+              icon={ShieldCheck}
+              iconClassName="bg-success-soft text-success-soft-foreground"
               linkTo={ROUTE_PATHS.nomina.planillas}
               linkLabel="Ver planillas"
             />
             <KpiCard
               title="Neto a pagar"
               value={formatMontoCorto(data.actual.neto_total)}
-              delta={buildDeltaMonto(
-                data.actual.neto_total - data.anterior.neto_total,
-                data.anterior.periodo,
-              )}
+              delta={
+                mostrarComparacionNeto && data.anterior
+                  ? buildDeltaMonto(
+                      data.actual.neto_total - data.anterior.neto_total,
+                      data.anterior.periodo,
+                    )
+                  : undefined
+              }
+              subtitle={
+                indicadores.hayAbiertas
+                  ? "Provisional: aún hay planillas abiertas"
+                  : undefined
+              }
+              subtitleTone={indicadores.hayAbiertas ? "warning" : undefined}
               icon={Wallet}
               iconClassName="bg-info-soft text-info-soft-foreground"
-              comparacion={{
-                anterior: data.anterior.neto_total,
-                actual: data.actual.neto_total,
-              }}
+              comparacion={
+                mostrarComparacionNeto && data.anterior
+                  ? {
+                      anterior: data.anterior.neto_total,
+                      actual: data.actual.neto_total,
+                    }
+                  : undefined
+              }
             />
             <KpiCard
-              title="Pendientes de validar"
-              value={indicadores.pendientes}
-              delta={buildKpiDelta(
-                indicadores.pendientes - indicadores.pendientesAnterior,
-                data.anterior.periodo,
-                { positivoEsBueno: false },
-              )}
+              title="Novedades por resolver"
+              value={
+                data.novedades_pendientes === null
+                  ? "No disponible"
+                  : data.novedades_pendientes
+              }
+              unavailable={data.novedades_pendientes === null}
+              subtitle={
+                data.novedades_pendientes === null
+                  ? "No se pudieron consultar las novedades"
+                  : data.novedades_pendientes > 0
+                    ? "Bloquean el cálculo de esos colaboradores"
+                    : "Bloquean el cálculo si quedan pendientes"
+              }
               icon={Hourglass}
               iconClassName="bg-warning-soft text-warning-soft-foreground"
-              comparacion={{
-                anterior: indicadores.pendientesAnterior,
-                actual: indicadores.pendientes,
-              }}
+              linkTo={buildNovedadesPath({ periodo })}
+              linkLabel="Ir a novedades"
             />
             <KpiCard
-              title="Validadas o declaradas"
-              value={indicadores.cerradas}
-              delta={buildKpiDelta(
-                indicadores.cerradas - indicadores.cerradasAnterior,
-                data.anterior.periodo,
-                { positivoEsBueno: true },
-              )}
-              icon={ShieldCheck}
-              iconClassName="bg-success-soft text-success-soft-foreground"
-              comparacion={{
-                anterior: indicadores.cerradasAnterior,
-                actual: indicadores.cerradas,
-              }}
+              title="Adelantos por pagar"
+              value={
+                data.adelantos_pendientes === null
+                  ? "No disponible"
+                  : data.adelantos_pendientes.cantidad
+              }
+              unavailable={data.adelantos_pendientes === null}
+              subtitle={
+                data.adelantos_pendientes === null
+                  ? "No se pudieron consultar los adelantos"
+                  : `Monto total: ${formatCurrency(data.adelantos_pendientes.monto_total)}`
+              }
+              icon={Banknote}
+              iconClassName="bg-primary/10 text-primary"
             />
           </div>
 
@@ -177,6 +188,7 @@ export default function DashboardContador() {
               <EstadoPlanillasCard
                 porEstado={data.actual.por_estado}
                 total={data.actual.total}
+                asistencia={data.asistencia}
               />
             </div>
             <div className="lg:col-span-5">

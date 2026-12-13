@@ -1,15 +1,14 @@
 import type { StatusTone } from "@/components/feedback/statusTone.config";
-import type { EstadoPlanilla } from "@/features/planillas/types/planillas.types";
+import { formatCurrency } from "@/lib/format.utils";
 import type {
   DashboardContadorData,
-  ResumenPlanillasMes,
+  EstadoPlanillaDashboard,
 } from "../types/dashboardContador.types";
 import type { KpiDelta } from "../types/dashboard.types";
 import { formatNombreMes } from "./dashboard.utils";
 
 /** Orden en el que se muestran los estados de planilla */
-export const ESTADOS_PLANILLA_ORDEN: readonly EstadoPlanilla[] = [
-  "EN_REVISION",
+export const ESTADOS_PLANILLA_ORDEN: readonly EstadoPlanillaDashboard[] = [
   "ABIERTO",
   "CONGELADO",
   "DECLARADO",
@@ -17,18 +16,19 @@ export const ESTADOS_PLANILLA_ORDEN: readonly EstadoPlanilla[] = [
 
 /** Etiqueta y tono de cada estado de planilla en el dashboard */
 export const ESTADO_PLANILLA_DASHBOARD: Record<
-  EstadoPlanilla,
+  EstadoPlanillaDashboard,
   { label: string; tone: StatusTone }
 > = {
-  EN_REVISION: { label: "En revisión", tone: "warning" },
   ABIERTO: { label: "Abierta", tone: "info" },
   CONGELADO: { label: "Validada", tone: "success" },
   DECLARADO: { label: "Declarada", tone: "neutral" },
 };
 
 /** Contadores en cero para cada estado de planilla */
-export const crearConteoEstadosVacio = (): Record<EstadoPlanilla, number> => ({
-  EN_REVISION: 0,
+export const crearConteoEstadosVacio = (): Record<
+  EstadoPlanillaDashboard,
+  number
+> => ({
   ABIERTO: 0,
   CONGELADO: 0,
   DECLARADO: 0,
@@ -70,26 +70,25 @@ export const buildDeltaMonto = (
   const signo = valor > 0 ? "+" : "-";
 
   return {
-    texto: `${signo}${formatMontoCorto(Math.abs(valor))} vs. ${mesAnterior}`,
+    texto: `${signo}${formatCurrency(Math.abs(valor))} vs. ${mesAnterior}`,
     tone: "neutral",
     tendencia: valor > 0 ? "sube" : "baja",
   };
 };
 
-const contarCerradas = (resumen: ResumenPlanillasMes): number =>
-  resumen.por_estado.CONGELADO + resumen.por_estado.DECLARADO;
-
 /**
- * Calcula cuántas planillas están validadas o declaradas y cuántas faltan, para ambos meses
+ * Calcula el avance de planillas validadas o declaradas y si aún quedan abiertas en el mes
  */
 export const calcularIndicadores = (data: DashboardContadorData) => {
-  const cerradas = contarCerradas(data.actual);
-  const cerradasAnterior = contarCerradas(data.anterior);
+  const validadas =
+    data.actual.por_estado.CONGELADO + data.actual.por_estado.DECLARADO;
+  // Si el cierre de asistencia aún no cubre a todos, no se muestra un universo menor a las planillas generadas
+  const universo = Math.max(data.asistencia?.total ?? 0, data.actual.total);
 
   return {
-    cerradas,
-    cerradasAnterior,
-    pendientes: data.actual.total - cerradas,
-    pendientesAnterior: data.anterior.total - cerradasAnterior,
+    validadas,
+    universo,
+    hayAbiertas: data.actual.por_estado.ABIERTO > 0,
   };
 };
+

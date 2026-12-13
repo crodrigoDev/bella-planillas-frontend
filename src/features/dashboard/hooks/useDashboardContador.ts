@@ -1,12 +1,15 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
+import { ROOT_KEYS } from "@/lib/queryKeys.config";
 import { dashboardService } from "../services/dashboard.service";
 
 /**
  * Claves de caché del dashboard del contador
  */
 export const dashboardContadorKey = {
-  periodo: (periodo: string) => ["dashboard", "contador", periodo] as const,
+  all: ROOT_KEYS.dashboard,
+  periodo: (periodo: string) =>
+    [...ROOT_KEYS.dashboard, "contador", periodo] as const,
 };
 
 /**
@@ -24,3 +27,4 @@ export function useDashboardContador(periodo: string) {
     placeholderData: keepPreviousData,
   });
 }
+
