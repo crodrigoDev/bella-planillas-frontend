@@ -21,8 +21,8 @@ import { AvanceGeneracion } from "@/features/planillas/components/generacion/Ava
 import { DeclararPlanillaModal } from "@/features/planillas/components/modals/DeclararPlanillaModal";
 import { ValidarPlanillaModal } from "@/features/planillas/components/modals/ValidarPlanillaModal";
 import {
-  CONCEPTOS_APORTE,
   CONCEPTOS_INGRESO,
+  getConceptosAporte,
   getConceptosDescuento,
 } from "@/features/planillas/config/planillas.config";
 import {
@@ -36,6 +36,7 @@ import {
   esPlanillaDeclarable,
   esPlanillaValidable,
   esRegimenOnp,
+  getAsistenciaPlanilla,
   getCabeceraPlanilla,
   tieneBoleta,
 } from "@/features/planillas/utils/planillas.utils";
@@ -83,6 +84,7 @@ export default function PlanillaDetallePage() {
   const accionEnCurso = recalcular.isPending || recalculando;
 
   const cabecera = getCabeceraPlanilla(planilla?.snapshot_calculo);
+  const asistencia = getAsistenciaPlanilla(planilla?.snapshot_calculo);
   const nombre =
     getNombreColaborador(state) ??
     (cabecera.nombre_completo ? toTitleCase(cabecera.nombre_completo) : null);
@@ -225,6 +227,7 @@ export default function PlanillaDetallePage() {
           <PlanillaCabeceraCard
             planilla={planilla}
             cabecera={cabecera}
+            asistencia={asistencia}
             nombre={nombre}
           />
 
@@ -267,7 +270,7 @@ export default function PlanillaDetallePage() {
           <PlanillaConceptosCard
             titulo="Aportes del empleador"
             descripcion="Los paga la empresa; no se descuentan del sueldo."
-            conceptos={CONCEPTOS_APORTE}
+            conceptos={getConceptosAporte(planilla)}
             planilla={planilla}
           />
 

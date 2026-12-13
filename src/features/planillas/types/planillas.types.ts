@@ -24,6 +24,18 @@ export interface CabeceraPlanilla {
 }
 
 /**
+ * Datos de asistencia guardados dentro del detalle interno de la planilla
+ *
+ * @remarks
+ * No existe un contrato compartido para esta estructura: sus campos pueden
+ * faltar en planillas antiguas, por lo que son anulables.
+ */
+export interface AsistenciaPlanilla {
+  minutos_nocturnos: number | null;
+  dias_descanso_pagados: number | null;
+}
+
+/**
  * Detalle completo de una planilla mensual
  *
  * @remarks
@@ -54,6 +66,9 @@ export interface PlanillaDetalle {
   gratificacion: string;
   bonif_extraordinaria: string;
   bono_extraordinario: string;
+  pago_descanso: string;
+  bonos_fijos: string;
+  variables_regulares: string;
   descuento_faltas: string;
   descuento_tardanzas: string;
   descuento_sin_goce: string;
@@ -67,7 +82,18 @@ export interface PlanillaDetalle {
   descuento_autorizado: string;
   descuento_dso: string;
   aporte_essalud: string;
+  credito_eps: string;
+  aporte_sctr_salud: string;
+  aporte_sctr_pension: string;
   aporte_vida_ley: string;
+  /** Condición del SCTR salud ("PUBLICO" o "PRIVADO") aplicada en el cálculo */
+  sctr_salud_condicion: string | null;
+  /** Condición del SCTR pensión ("PUBLICO" o "PRIVADO") aplicada en el cálculo */
+  sctr_pension_condicion: string | null;
+  /** Nombre de la aseguradora de SCTR salud cuando aplica */
+  sctr_salud_entidad: string | null;
+  /** Nombre de la aseguradora de SCTR pensión cuando aplica */
+  sctr_pension_entidad: string | null;
   total_ingresos: string;
   total_descuentos: string;
   neto_a_pagar: string;

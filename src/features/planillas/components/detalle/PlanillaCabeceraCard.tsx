@@ -1,7 +1,9 @@
 import { ResumenCampo } from "@/components/form/ResumenCampo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatMinutos } from "@/lib/format.utils";
 import { orDash } from "@/lib/format.utils";
 import type {
+  AsistenciaPlanilla,
   CabeceraPlanilla,
   PlanillaDetalle,
 } from "../../types/planillas.types";
@@ -10,6 +12,7 @@ import { esRegimenOnp, formatTasaAfp } from "../../utils/planillas.utils";
 interface PlanillaCabeceraCardProps {
   planilla: PlanillaDetalle;
   cabecera: CabeceraPlanilla;
+  asistencia: AsistenciaPlanilla;
   nombre: string | null;
 }
 
@@ -19,6 +22,7 @@ interface PlanillaCabeceraCardProps {
 export function PlanillaCabeceraCard({
   planilla,
   cabecera,
+  asistencia,
   nombre,
 }: PlanillaCabeceraCardProps) {
   const esOnp = esRegimenOnp(planilla, cabecera);
@@ -29,6 +33,16 @@ export function PlanillaCabeceraCard({
       : cabecera.asignacion_familiar
         ? "Sí"
         : "No";
+
+  const horasNocturnas =
+    asistencia.minutos_nocturnos === null
+      ? orDash(null)
+      : formatMinutos(asistencia.minutos_nocturnos);
+
+  const descansosPagados =
+    asistencia.dias_descanso_pagados === null
+      ? orDash(null)
+      : `${asistencia.dias_descanso_pagados} ${asistencia.dias_descanso_pagados === 1 ? "día" : "días"}`;
 
   return (
     <Card>
@@ -56,6 +70,11 @@ export function PlanillaCabeceraCard({
         <ResumenCampo
           label="Días laborados"
           value={`${planilla.dias_laborados} días`}
+        />
+        <ResumenCampo label="Horas nocturnas" value={horasNocturnas} />
+        <ResumenCampo
+          label="Descansos trabajados pagados"
+          value={descansosPagados}
         />
         <ResumenCampo label="Asignación familiar" value={asignacionFamiliar} />
       </CardContent>

@@ -26,6 +26,12 @@ export const CONCEPTOS_INGRESO: readonly ConceptoPlanilla[] = [
   { campo: "bono_extraordinario", label: "Bono extraordinario" },
   { campo: "horas_extras_25", label: "Horas extras 25 %" },
   { campo: "horas_extras_35", label: "Horas extras 35 %" },
+  { campo: "bonos_fijos", label: "Bonos fijos" },
+  {
+    campo: "variables_regulares",
+    label: "Remuneraciones variables regulares",
+  },
+  { campo: "pago_descanso", label: "Descanso trabajado" },
   { campo: "recargo_nocturno", label: "Recargo nocturno" },
   { campo: "gratificacion", label: "Gratificación" },
   {
@@ -81,9 +87,49 @@ export const getConceptosDescuento = (
   ];
 };
 
-/** Conceptos que componen los aportes del empleador */
-export const CONCEPTOS_APORTE: readonly ConceptoPlanilla[] = [
+const SCTR_CONDICION_LABEL: Record<string, string> = {
+  PUBLICO: "PLAME",
+  PRIVADO: "factura",
+};
+
+const formatLabelSctr = (
+  base: string,
+  condicion: string | null,
+  entidad: string | null,
+): string => {
+  const partes = [
+    condicion ? SCTR_CONDICION_LABEL[condicion] : undefined,
+    entidad?.trim(),
+  ].filter(Boolean);
+
+  return partes.length ? `${base} (${partes.join(" · ")})` : base;
+};
+
+/**
+ * Arma la lista ordenada de aportes del empleador igual que la boleta,
+ * incluyendo la condición y aseguradora del SCTR cuando están registradas
+ */
+export const getConceptosAporte = (
+  planilla: PlanillaDetalle,
+): readonly ConceptoPlanilla[] => [
   { campo: "aporte_essalud", label: "EsSalud" },
+  { campo: "credito_eps", label: "Crédito EPS (2.25 %)" },
+  {
+    campo: "aporte_sctr_salud",
+    label: formatLabelSctr(
+      "SCTR salud",
+      planilla.sctr_salud_condicion,
+      planilla.sctr_salud_entidad,
+    ),
+  },
+  {
+    campo: "aporte_sctr_pension",
+    label: formatLabelSctr(
+      "SCTR pensión",
+      planilla.sctr_pension_condicion,
+      planilla.sctr_pension_entidad,
+    ),
+  },
   { campo: "aporte_vida_ley", label: "Vida Ley" },
 ];
 

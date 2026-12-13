@@ -1,5 +1,6 @@
 import { orDash } from "@/lib/format.utils";
 import type {
+  AsistenciaPlanilla,
   AvanceTrabajo,
   CabeceraPlanilla,
   ColaboradorObservacion,
@@ -32,6 +33,11 @@ const CABECERA_VACIA: CabeceraPlanilla = {
   regimen_pension: null,
 };
 
+const ASISTENCIA_VACIA: AsistenciaPlanilla = {
+  minutos_nocturnos: null,
+  dias_descanso_pagados: null,
+};
+
 const readString = (obj: Record<string, unknown>, key: string): string | null => {
   const value = obj[key];
   return typeof value === "string" && value.trim() ? value.trim() : null;
@@ -43,6 +49,14 @@ const readBoolean = (
 ): boolean | null => {
   const value = obj[key];
   return typeof value === "boolean" ? value : null;
+};
+
+const readNumber = (
+  obj: Record<string, unknown>,
+  key: string,
+): number | null => {
+  const value = obj[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 };
 
 /** Indica si una planilla aún está abierta y puede validarse */
@@ -99,6 +113,34 @@ export const getCabeceraPlanilla = (snapshot: unknown): CabeceraPlanilla => {
     area: readString(cabecera, "area"),
     asignacion_familiar: readBoolean(cabecera, "asignacion_familiar"),
     regimen_pension: readString(cabecera, "regimen_pension"),
+  };
+};
+
+/**
+ * Lee de forma defensiva los datos de asistencia desde `snapshot_calculo.entrada`
+ *
+ * @remarks
+ * `snapshot_calculo` es un dato interno del backend sin contrato compartido:
+ * estos campos pueden faltar en planillas antiguas, por eso cada propiedad se
+ * valida y devuelve `null` ante cualquier inconsistencia sin lanzar errores.
+ */
+export const getAsistenciaPlanilla = (
+  snapshot: unknown,
+): AsistenciaPlanilla => {
+  if (typeof snapshot !== "object" || snapshot === null) {
+    return ASISTENCIA_VACIA;
+  }
+
+  const raw = (snapshot as Record<string, unknown>).entrada;
+  if (typeof raw !== "object" || raw === null) {
+    return ASISTENCIA_VACIA;
+  }
+
+  const entrada = raw as Record<string, unknown>;
+
+  return {
+    minutos_nocturnos: readNumber(entrada, "minutos_nocturnos"),
+    dias_descanso_pagados: readNumber(entrada, "dias_descanso_pagados"),
   };
 };
 
