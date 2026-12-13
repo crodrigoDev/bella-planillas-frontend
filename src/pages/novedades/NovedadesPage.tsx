@@ -21,6 +21,25 @@ const MOTIVO_NO_EDITABLE =
 const MOTIVO_COMPROBANDO_PLANILLA =
   "Comprobando el estado de la planilla del colaborador…";
 
+const MOTIVO_ERROR_PLANILLA =
+  "No se pudo comprobar el estado de la planilla del colaborador. Recarga la página.";
+
+const getMotivoNoEditable = ({
+  comprobandoPlanilla,
+  errorPlanilla,
+  editable,
+}: {
+  comprobandoPlanilla: boolean;
+  errorPlanilla: boolean;
+  editable: boolean;
+}): string | undefined => {
+  if (comprobandoPlanilla) return MOTIVO_COMPROBANDO_PLANILLA;
+  if (errorPlanilla) return MOTIVO_ERROR_PLANILLA;
+  if (!editable) return MOTIVO_NO_EDITABLE;
+
+  return undefined;
+};
+
 /**
  * Página de novedades de planilla: lista global del mes y gestión por colaborador
  *
@@ -74,6 +93,7 @@ export default function NovedadesPage() {
     data: planillasMes,
     isPending: isPlanillasPending,
     isPlaceholderData: isPlanillasPlaceholder,
+    isError: isPlanillasError,
   } = usePlanillas(
     {
       periodo,
@@ -85,9 +105,10 @@ export default function NovedadesPage() {
 
   const comprobandoPlanilla =
     Boolean(empleadoId) && (isPlanillasPending || isPlanillasPlaceholder);
+  const errorPlanilla = Boolean(empleadoId) && isPlanillasError;
 
   const planillaColaborador =
-    empleadoId && !isPlanillasPlaceholder
+    empleadoId && !isPlanillasPlaceholder && !isPlanillasError
       ? planillasMes?.items.find(
           (item) => item.empleado_id === empleadoId && item.periodo === periodo,
         )
@@ -104,17 +125,16 @@ export default function NovedadesPage() {
     ? `Novedades de ${nombreConocido} · ${formatPeriodo(periodo)}`
     : `Novedades de ${formatPeriodo(periodo)}`;
 
-  const editable = comprobandoPlanilla
-    ? false
-    : planillaColaborador
-      ? esPlanillaValidable(planillaColaborador.estado)
-      : true;
+  const editable =
+    !comprobandoPlanilla &&
+    !errorPlanilla &&
+    (!planillaColaborador || esPlanillaValidable(planillaColaborador.estado));
 
-  const motivoNoEditable = comprobandoPlanilla
-    ? MOTIVO_COMPROBANDO_PLANILLA
-    : editable
-      ? undefined
-      : MOTIVO_NO_EDITABLE;
+  const motivoNoEditable = getMotivoNoEditable({
+    comprobandoPlanilla,
+    errorPlanilla,
+    editable,
+  });
 
   const handleBuscadorOpenChange = (open: boolean) => {
     if (open) setBuscadorAbierto(true);
