@@ -23,6 +23,7 @@ interface NovedadesGlobalesToolbarProps {
   onEstadoChange: (estado: string | undefined) => void;
   onEmpleadoChange: (value: string | undefined) => void;
   onEmpleadoSearchChange: (search: string) => void;
+  onEmpleadoOpenChange: (open: boolean) => void;
   onClearFilters: () => void;
   onVolverATodas: () => void;
 }
@@ -43,6 +44,7 @@ export function NovedadesGlobalesToolbar({
   onEstadoChange,
   onEmpleadoChange,
   onEmpleadoSearchChange,
+  onEmpleadoOpenChange,
   onClearFilters,
   onVolverATodas,
 }: NovedadesGlobalesToolbarProps) {
@@ -69,6 +71,7 @@ export function NovedadesGlobalesToolbar({
           options={empleados}
           isLoading={empleadosLoading}
           onSearchChange={onEmpleadoSearchChange}
+          onOpenChange={onEmpleadoOpenChange}
           selectedLabel={empleadoNombre}
         />
       </div>

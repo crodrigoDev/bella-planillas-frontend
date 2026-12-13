@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { PageHeader } from "@/components/page/PageHeader";
 import { NovedadesGlobalesTabla } from "@/features/novedades/components/NovedadesGlobalesTabla";
 import { NovedadesGlobalesToolbar } from "@/features/novedades/components/NovedadesGlobalesToolbar";
@@ -16,16 +18,22 @@ import { formatPeriodo } from "@/lib/periodo.utils";
 const MOTIVO_NO_EDITABLE =
   "La planilla de este mes ya no está abierta; sus novedades no se pueden cambiar.";
 
+const MOTIVO_COMPROBANDO_PLANILLA =
+  "Comprobando el estado de la planilla del colaborador…";
+
 /**
  * Página de novedades de planilla: lista global del mes y gestión por colaborador
  *
  * @remarks
  * Abre con todas las novedades del mes paginadas. Al elegir un colaborador o
  * pulsar "Revisar", muestra la sección del colaborador para registrar, aprobar,
- * rechazar o anular novedades. Consulta las primeras 100 planillas del mes para
- * saber si la del colaborador ya existe y sigue abierta.
+ * rechazar o anular novedades; solo con un colaborador elegido consulta las
+ * primeras 100 planillas del mes para saber si la suya ya existe y sigue
+ * abierta.
  */
 export default function NovedadesPage() {
+  const [buscadorAbierto, setBuscadorAbierto] = useState(false);
+
   const {
     filters,
     periodo,
@@ -41,7 +49,7 @@ export default function NovedadesPage() {
   } = useNovedadesGlobalesFilters();
 
   const { options, isLoading, isFetching, onSearchChange } =
-    useEmpleadosBusqueda();
+    useEmpleadosBusqueda({ enabled: buscadorAbierto });
 
   const {
     data: globalesData,
@@ -62,12 +70,21 @@ export default function NovedadesPage() {
     setLimit,
   });
 
-  const { data: planillasMes, isPlaceholderData: isPlanillasPlaceholder } =
-    usePlanillas({
+  const {
+    data: planillasMes,
+    isPending: isPlanillasPending,
+    isPlaceholderData: isPlanillasPlaceholder,
+  } = usePlanillas(
+    {
       periodo,
       page: 1,
       limit: 100,
-    });
+    },
+    { enabled: Boolean(empleadoId) },
+  );
+
+  const comprobandoPlanilla =
+    Boolean(empleadoId) && (isPlanillasPending || isPlanillasPlaceholder);
 
   const planillaColaborador =
     empleadoId && !isPlanillasPlaceholder
@@ -75,6 +92,38 @@ export default function NovedadesPage() {
           (item) => item.empleado_id === empleadoId && item.periodo === periodo,
         )
       : undefined;
+
+  const nombreConocido =
+    (empleadoId &&
+      options.find((option) => option.value === empleadoId)?.label) ||
+    empleadoNombre ||
+    (planillaColaborador ? getNombrePlanilla(planillaColaborador) : undefined);
+
+  const nombreColaborador = nombreConocido ?? "este colaborador";
+  const tituloNovedades = nombreConocido
+    ? `Novedades de ${nombreConocido} · ${formatPeriodo(periodo)}`
+    : `Novedades de ${formatPeriodo(periodo)}`;
+
+  const editable = comprobandoPlanilla
+    ? false
+    : planillaColaborador
+      ? esPlanillaValidable(planillaColaborador.estado)
+      : true;
+
+  const motivoNoEditable = comprobandoPlanilla
+    ? MOTIVO_COMPROBANDO_PLANILLA
+    : editable
+      ? undefined
+      : MOTIVO_NO_EDITABLE;
+
+  const handleBuscadorOpenChange = (open: boolean) => {
+    if (open) setBuscadorAbierto(true);
+  };
+
+  const handleEmpleadoSearchChange = (search: string) => {
+    if (search) setBuscadorAbierto(true);
+    onSearchChange(search);
+  };
 
   const handleEmpleadoChange = (value: string | undefined) => {
     if (!value) {
@@ -90,25 +139,10 @@ export default function NovedadesPage() {
     setEmpleado(novedad.empleado_id, toTitleCase(novedad.colaborador));
   };
 
-  const nombreConocido =
-    (empleadoId &&
-      options.find((option) => option.value === empleadoId)?.label) ||
-    empleadoNombre ||
-    (planillaColaborador ? getNombrePlanilla(planillaColaborador) : undefined);
-
-  const nombreColaborador = nombreConocido ?? "este colaborador";
-  const tituloNovedades = nombreConocido
-    ? `Novedades de ${nombreConocido} · ${formatPeriodo(periodo)}`
-    : `Novedades de ${formatPeriodo(periodo)}`;
-
-  const editable = planillaColaborador
-    ? esPlanillaValidable(planillaColaborador.estado)
-    : true;
-
   return (
     <section
+      className="flex min-h-0 flex-1 flex-col gap-4"
       aria-labelledby="novedades-title"
-      className="mx-auto w-full max-w-7xl space-y-6"
     >
       <PageHeader
         id="novedades-title"
@@ -120,7 +154,7 @@ export default function NovedadesPage() {
         periodo={periodo}
         estado={filters.estado}
         empleadoId={empleadoId}
-        empleadoNombre={empleadoNombre}
+        empleadoNombre={nombreConocido}
         hasActiveFilters={hasActiveFilters}
         empleados={options}
         empleadosLoading={isLoading || isFetching}
@@ -135,7 +169,8 @@ export default function NovedadesPage() {
         onPeriodoChange={setPeriodo}
         onEstadoChange={setEstado}
         onEmpleadoChange={handleEmpleadoChange}
-        onEmpleadoSearchChange={onSearchChange}
+        onEmpleadoSearchChange={handleEmpleadoSearchChange}
+        onEmpleadoOpenChange={handleBuscadorOpenChange}
         onClearFilters={clearFilters}
         onVolverATodas={() => setEmpleado(undefined)}
       />
@@ -146,7 +181,7 @@ export default function NovedadesPage() {
           periodo={periodo}
           nombre={nombreColaborador}
           editable={editable}
-          motivoNoEditable={editable ? undefined : MOTIVO_NO_EDITABLE}
+          motivoNoEditable={motivoNoEditable}
           titulo={tituloNovedades}
         />
       ) : (

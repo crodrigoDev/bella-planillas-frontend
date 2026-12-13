@@ -254,6 +254,7 @@ porque una feature no importa de otra).
 | `onChange` | `(value: string \| undefined) => void` | `undefined` al vaciar |
 | `options` | `ColaboradorOption[]` | `{ value, label, nro_documento }` (`lib/types/options.types.ts`) |
 | `onSearchChange` | `(search: string) => void` | Texto escrito, ya con espera |
+| `onOpenChange` | `((open: boolean) => void)?` | Se llama al abrir o cerrar la lista desplegable (útil para diferir la carga) |
 | `isLoading` | `boolean?` | Cambia el mensaje de "sin resultados" |
 | `selectedLabel` | `string?` | Nombre del elegido si no está en `options` (el id viene de la URL) |
 | `placeholder`, `id`, `ariaLabel`, `invalid`, `className` | | |

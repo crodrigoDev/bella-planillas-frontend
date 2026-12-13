@@ -25,10 +25,14 @@ export const planillasKey = {
  * @remarks
  * Conserva visible la página anterior mientras llega la siguiente.
  */
-export function usePlanillas(filters: PlanillasFilters) {
+export function usePlanillas(
+  filters: PlanillasFilters,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: planillasKey.list(filters),
     queryFn: () => planillasService.list(filters),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
