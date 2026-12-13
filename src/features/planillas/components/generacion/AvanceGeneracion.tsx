@@ -180,13 +180,18 @@ function ObservacionGrupo({
   if (grupo.colaboradores.length === 1) {
     const [colaborador] = grupo.colaboradores;
     const nombre = nombresPorId.get(colaborador.empleadoId);
-    const conEnlace = enlazarNovedades && colaborador.requiereNovedades;
+    const conEnlace =
+      !cargandoNombres && enlazarNovedades && colaborador.requiereNovedades;
 
     return (
       <li>
-        <span className="font-medium">
-          {nombre ?? "Colaborador no identificado"}
-        </span>{" "}
+        {cargandoNombres ? (
+          <Skeleton className="inline-block h-4 w-48 align-middle" />
+        ) : (
+          <span className="font-medium">
+            {nombre ?? "Colaborador no identificado"}
+          </span>
+        )}{" "}
         — {grupo.motivo}
         {conEnlace && (
           <>
