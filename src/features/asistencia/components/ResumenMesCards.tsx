@@ -8,7 +8,7 @@ import {
 import { ESTADO_RESUMEN } from "../config/asistencia.config";
 import type { ResumenMes } from "../types/asistencia.types";
 import { cn } from "@/lib/utils";
-import { formatMinutos } from "../utils/asistencia.utils";
+import { formatMinutos } from "@/lib/format.utils";
 
 interface ResumenMesCardsProps {
   resumen: ResumenMes;

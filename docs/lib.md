@@ -14,6 +14,7 @@ Formato para mostrar datos. Ninguna función modifica el dato original.
 | `orDash(value)` | El texto, o `--` si no existe o está vacío |
 | `toTitleCase(name)` | `"MARÍA DE LOS ÁNGELES"` → `"María de los Ángeles"` |
 | `formatCurrency(amount)` | Soles: `S/ 1,500.00`; `--` si no hay monto |
+| `formatMinutos(minutos)` | Duración como horas y minutos, por ejemplo `1 h 20 min` |
 | `maskEnd(value, visible = 4)` | `•••• 1234`; `--` si no hay dato |
 
 ```tsx

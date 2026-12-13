@@ -49,7 +49,15 @@ export const ESTADOS_DIA_CON_PROBLEMA = [
   "PENDIENTE",
 ];
 
-/** Días en los que no hay nada que resolver porque no se trabaja o no hay vínculo */
+/** Estados de un día de descanso o feriado, antes o después de compensarlo */
+export const ESTADOS_DIA_DESCANSO = [
+  "DESCANSO_SEMANAL",
+  "FERIADO_O_DESCANSO_ACORDADO",
+  "TRABAJO_DESCANSO",
+  "DESCANSO_SUSTITUTORIO",
+];
+
+/** Estados sin resolución, salvo si hubo marcaciones en un descanso */
 export const ESTADOS_DIA_SIN_RESOLVER = [
   "FUERA_DE_VINCULO",
   "DESCANSO_SEMANAL",
@@ -90,6 +98,25 @@ export const TIPO_DECISION_OPTIONS: SelectOption[] = [
   { value: "AUSENCIA", label: "Ausencia del día" },
   { value: "MARCACIONES", label: "Corregir marcaciones" },
   { value: "SOBRETIEMPO", label: "Sobretiempo" },
+  { value: "TRABAJO_DESCANSO", label: "Trabajo en día de descanso" },
+];
+
+/** Cómo se compensa un día de descanso trabajado */
+export const COMPENSACION_DESCANSO_OPTIONS: SelectOption[] = [
+  { value: "PAGO", label: "Pagar el día trabajado (con sobretasa)" },
+  {
+    value: "DESCANSO_SUSTITUTORIO",
+    label: "Darle otro día de descanso a cambio",
+  },
+];
+
+/** Si el colaborador está exceptuado del pago adicional por trabajar en su descanso */
+export const EXCEPCION_DESCANSO_OPTIONS: SelectOption[] = [
+  { value: "NO", label: "No, corresponde el pago adicional" },
+  {
+    value: "SI",
+    label: "Sí, está exceptuado (cargo de dirección o sin fiscalización inmediata)",
+  },
 ];
 
 /** Cómo se resuelve una ausencia, con los valores que acepta el contrato */

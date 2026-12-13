@@ -9,7 +9,7 @@ import { CheckIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
 import { AccionButton } from "@/components/page/AccionButton";
 import type { Incidencia } from "../types/incidencias.types";
-import { formatMinutos } from "../utils/asistencia.utils";
+import { formatMinutos } from "@/lib/format.utils";
 import { ESTADO_RESUMEN } from "./asistencia.config";
 
 const columnHelper = createColumnHelper<DataTableFeatures, Incidencia>();

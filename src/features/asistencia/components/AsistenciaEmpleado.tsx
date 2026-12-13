@@ -24,6 +24,7 @@ import {
   parsePeriodo,
 } from "@/lib/periodo.utils";
 import type { SelectOption } from "@/lib/types/options.types";
+import { ESTADOS_DIA_DESCANSO } from "../config/asistencia.config";
 import { useGenerarResumen } from "../hooks/useAsistenciaActions";
 import { useResumenMes } from "../hooks/useAsistencia";
 import { esDiaSinJornada } from "../utils/asistencia.utils";
@@ -141,6 +142,10 @@ export function AsistenciaEmpleado({
     if (!open) closeModal();
   };
 
+  const diaParaResolver =
+    modal?.tipo === "dia"
+      ? data?.detalle?.dias.find((dia) => dia.fecha === modal.fecha)
+      : undefined;
   const aprobado = data?.estado === "APROBADO";
   // El backend dice qué acciones se pueden hacer y, si no, por qué
   const acciones = data?.acciones;
@@ -330,6 +335,11 @@ export function AsistenciaEmpleado({
             empleadoId={empleadoId}
             periodo={periodo}
             fecha={modal?.tipo === "dia" ? modal.fecha : null}
+            esDescanso={
+              diaParaResolver !== undefined &&
+              ESTADOS_DIA_DESCANSO.includes(diaParaResolver.estado)
+            }
+            marcas={diaParaResolver?.marcas ?? []}
             onClose={closeModal}
           />
         </>

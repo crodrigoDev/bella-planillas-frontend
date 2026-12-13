@@ -72,3 +72,19 @@ export const maskEnd = (
   value: string | null | undefined,
   visible = 4,
 ): string => (value ? `•••• ${value.slice(-visible)}` : EMPTY_VALUE);
+
+/**
+ * Minutos como horas y minutos
+ *
+ * @example formatMinutos(80) // "1 h 20 min"
+ */
+export const formatMinutos = (minutos: number): string => {
+  if (minutos <= 0) return "0 min";
+
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+
+  if (!horas) return `${resto} min`;
+
+  return resto ? `${horas} h ${resto} min` : `${horas} h`;
+};

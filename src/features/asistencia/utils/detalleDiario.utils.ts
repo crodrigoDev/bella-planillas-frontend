@@ -7,14 +7,16 @@ import {
 } from "lucide-react";
 
 import type { StatusTone } from "@/components/feedback/statusTone.config";
+import { formatMinutos } from "@/lib/format.utils";
 import {
   ALERTA_LABELS,
   ESTADOS_DIA_CON_PROBLEMA,
+  ESTADOS_DIA_DESCANSO,
   ESTADOS_DIA_SIN_RESOLVER,
   ESTADO_DIA,
 } from "../config/asistencia.config";
-import type { DiaAsistencia, TipoMarca } from "../types/asistencia.types";
-import { esDiaSinJornada, formatMinutos, humanizarCodigo } from "./asistencia.utils";
+import type { DiaAsistencia, MarcaDia, TipoMarca } from "../types/asistencia.types";
+import { esDiaSinJornada, humanizarCodigo } from "./asistencia.utils";
 
 /** Orden en que se muestran las marcaciones de un día: E, SA, EA, S */
 const ORDEN_MARCAS: TipoMarca[] = [
@@ -23,6 +25,20 @@ const ORDEN_MARCAS: TipoMarca[] = [
   "ENTRADA_ALMUERZO",
   "SALIDA",
 ];
+
+/** Comprueba que las marcas del descanso formen una entrada y salida, con o sin refrigerio, en horas distintas y en orden. */
+export const tieneMarcasDescansoValidas = (marcas: readonly MarcaDia[]): boolean => {
+  const ordenEsperado = marcas.length === 2 ? ["ENTRADA", "SALIDA"] : ORDEN_MARCAS;
+  if (marcas.length !== ordenEsperado.length) return false;
+
+  // Las horas del detalle tienen formato HH:mm y se pueden comparar como texto.
+  const ordenadas = [...marcas].sort((a, b) => a.hora.localeCompare(b.hora));
+  return ordenadas.every(
+    (marca, index) =>
+      marca.tipo === ordenEsperado[index] &&
+      (index === 0 || marca.hora > ordenadas[index - 1].hora),
+  );
+};
 
 /** Minutos, o un guion si no hay */
 export const minutosOGuion = (minutos: number): string =>
@@ -36,6 +52,12 @@ export const getEstadoDia = (
     return dia.minutos_tardanza > 0
       ? { label: "Tardanza", tone: "warning" }
       : { label: "Puntual", tone: "success" };
+
+  if (dia.estado === "TRABAJO_DESCANSO" && dia.trabajo_descanso_excluido === true)
+    return {
+      ...ESTADO_DIA.TRABAJO_DESCANSO,
+      label: "Trabajó en su descanso (exceptuado del pago)",
+    };
 
   return (
     ESTADO_DIA[dia.estado] ?? {
@@ -135,9 +157,9 @@ export const getMarcasEnOrden = (dia: DiaAsistencia) =>
  * @param puedeResolver - Si el mes admite resolver días (aprobado, no)
  *
  * @remarks
- * Los días futuros, los descansos, los días fuera del vínculo y los días sin
- * jornada asignada no se pueden resolver (el backend no los evalúa hasta que
- * exista una jornada, así que decidir sería a ciegas). `accion` es el texto del botón: "Justificar" en una falta,
+ * Para resolver un descanso debe haber marcaciones. El día debe haber llegado,
+ * estar dentro del vínculo y contar con jornada asignada.
+ * `accion` es el texto del botón: "Justificar" en una falta,
  * "Resolver" si hay algo que revisar y "Gestionar" en el resto.
  */
 export const getFilaDia = (
@@ -145,7 +167,10 @@ export const getFilaDia = (
   hoy: string,
   puedeResolver: boolean,
 ) => {
-  const sinTrabajo = ESTADOS_DIA_SIN_RESOLVER.includes(dia.estado);
+  const descansoConMarcas =
+    ESTADOS_DIA_DESCANSO.includes(dia.estado) && dia.marcas.length > 0;
+  const sinTrabajo =
+    ESTADOS_DIA_SIN_RESOLVER.includes(dia.estado) && !descansoConMarcas;
   const conProblema =
     ESTADOS_DIA_CON_PROBLEMA.includes(dia.estado) ||
     dia.alertas.length > 0 ||

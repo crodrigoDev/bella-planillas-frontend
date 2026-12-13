@@ -98,13 +98,13 @@ export const CambiarEstadoDiaFormSchema = DiaAdicionalCalendarioSchema.pick({
  * Formulario para resolver un día
  *
  * @remarks
- * Un solo formulario cubre los tres tipos de decisión del backend; los campos
+ * Un solo formulario cubre los cuatro tipos de decisión del backend; los campos
  * que cada tipo necesita se exigen en el `superRefine`. `toResolverDiaDto`
  * lo convierte en lo que espera el backend.
  */
 export const ResolverDiaFormSchema = z
   .object({
-    tipo: z.enum(["AUSENCIA", "MARCACIONES", "SOBRETIEMPO"]),
+    tipo: z.enum(["AUSENCIA", "MARCACIONES", "SOBRETIEMPO", "TRABAJO_DESCANSO"]),
     motivo,
     referencia_evidencia: z
       .string()
@@ -124,6 +124,8 @@ export const ResolverDiaFormSchema = z
     hora_entrada_almuerzo: horaOpcional,
     hora_salida: horaOpcional,
     reconocer: z.enum(["SI", "NO"]).optional(),
+    compensacion: z.enum(["PAGO", "DESCANSO_SUSTITUTORIO"]).optional(),
+    excepcion: z.enum(["SI", "NO"]).optional(),
   })
   .superRefine((datos, ctx) => {
     if (datos.tipo === "AUSENCIA" && !datos.resultado)
@@ -138,6 +140,13 @@ export const ResolverDiaFormSchema = z
         code: "custom",
         path: ["reconocer"],
         message: "Elige si se reconoce el sobretiempo",
+      });
+
+    if (datos.tipo === "TRABAJO_DESCANSO" && !datos.compensacion)
+      ctx.addIssue({
+        code: "custom",
+        path: ["compensacion"],
+        message: "Elige cómo se compensa el día trabajado",
       });
 
     if (datos.tipo === "MARCACIONES") {
@@ -187,6 +196,14 @@ export const toResolverDiaDto = (
 
   if (datos.tipo === "SOBRETIEMPO")
     return { ...base, tipo: "SOBRETIEMPO", reconocer: datos.reconocer === "SI" };
+
+  if (datos.tipo === "TRABAJO_DESCANSO")
+    return {
+      ...base,
+      tipo: "TRABAJO_DESCANSO",
+      compensacion: datos.compensacion as NonNullable<typeof datos.compensacion>,
+      excepcion: datos.compensacion === "PAGO" && datos.excepcion === "SI",
+    };
 
   const marcaciones = (
     [

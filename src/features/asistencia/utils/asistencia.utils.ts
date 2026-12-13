@@ -49,22 +49,6 @@ export const formatFechaCompleta = (fecha: string): string => {
 };
 
 /**
- * Minutos como horas y minutos
- *
- * @example formatMinutos(80) // "1 h 20 min"
- */
-export const formatMinutos = (minutos: number): string => {
-  if (minutos <= 0) return "0 min";
-
-  const horas = Math.floor(minutos / 60);
-  const resto = minutos % 60;
-
-  if (!horas) return `${resto} min`;
-
-  return resto ? `${horas} h ${resto} min` : `${horas} h`;
-};
-
-/**
  * Fecha y hora de una marcación como la pide el backend: con la zona de Lima
  *
  * @example toFechaHoraLima("2026-11-02", "08:05") // "2026-11-02T08:05:00-05:00"

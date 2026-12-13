@@ -40,6 +40,8 @@ export interface DiaAsistencia {
   /** Fecha como YYYY-MM-DD */
   fecha: string;
   estado: string;
+  /** Si se trabajó en el descanso y el colaborador está exceptuado del pago adicional */
+  trabajo_descanso_excluido?: boolean;
   modalidad: string | null;
   marcas: MarcaDia[];
   solicitudes: string[];

@@ -1,5 +1,6 @@
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { FormEvent } from "react";
 
 import { ErrorAlert } from "@/components/feedback/ErrorAlert";
 import { ModalFormFooter } from "@/components/form/ModalFormFooter";
@@ -15,6 +16,8 @@ import {
 import { formatDate } from "@/lib/format.utils";
 import { zodResolverOptions } from "@/lib/zodMessages.utils";
 import {
+  COMPENSACION_DESCANSO_OPTIONS,
+  EXCEPCION_DESCANSO_OPTIONS,
   RECONOCER_SOBRETIEMPO_OPTIONS,
   RESULTADO_AUSENCIA_OPTIONS,
   TIPO_DECISION_OPTIONS,
@@ -25,9 +28,14 @@ import {
   toResolverDiaDto,
   type ResolverDiaFormDatos,
 } from "../../schemas/asistencia.schema";
+import type { MarcaDia } from "../../types/asistencia.types";
+import { tieneMarcasDescansoValidas } from "../../utils/detalleDiario.utils";
 import { MotivoField } from "../MotivoField";
 
 const resolver = zodResolver(ResolverDiaFormSchema, zodResolverOptions);
+
+const AVISO_MARCAS_DESCANSO =
+  "Las marcaciones de este día están incompletas o fuera de orden. Corrígelas primero con «Corregir marcaciones».";
 
 type ResolverDiaValues = Parameters<typeof resolver>[0];
 
@@ -36,11 +44,16 @@ interface ResolverDiaModalProps {
   periodo: string;
   /** Día que se resuelve (YYYY-MM-DD); null mientras el modal está cerrado */
   fecha: string | null;
+  /** Si el día es un descanso o feriado, ofrece corregir las marcas o compensar el trabajo */
+  esDescanso: boolean;
+  /** Marcaciones registradas en el día que se resuelve */
+  marcas: readonly MarcaDia[];
   onClose: () => void;
 }
 
 /**
- * Modal para resolver un día: la ausencia, las marcaciones o el sobretiempo
+ * Modal para resolver una ausencia, las marcaciones, el sobretiempo
+ * o el trabajo en un día de descanso
  *
  * @remarks
  * Cada decisión pide un motivo y la referencia de la evidencia que la
@@ -51,6 +64,8 @@ export function ResolverDiaModal({
   empleadoId,
   periodo,
   fecha,
+  esDescanso,
+  marcas,
   onClose,
 }: ResolverDiaModalProps) {
   return (
@@ -61,6 +76,8 @@ export function ResolverDiaModal({
             empleadoId={empleadoId}
             periodo={periodo}
             fecha={fecha}
+            esDescanso={esDescanso}
+            marcas={marcas}
             onClose={onClose}
           />
         )}
@@ -73,6 +90,8 @@ interface ResolverDiaFormProps {
   empleadoId: string;
   periodo: string;
   fecha: string;
+  esDescanso: boolean;
+  marcas: readonly MarcaDia[];
   onClose: () => void;
 }
 
@@ -80,6 +99,8 @@ function ResolverDiaForm({
   empleadoId,
   periodo,
   fecha,
+  esDescanso,
+  marcas,
   onClose,
 }: ResolverDiaFormProps) {
   const mutation = useResolverDia(empleadoId, periodo);
@@ -88,19 +109,39 @@ function ResolverDiaForm({
     resolver,
     // Los campos del tipo que no se eligió dejan de validarse y de enviarse
     shouldUnregister: true,
+    defaultValues: { excepcion: "NO" },
   });
 
   const tipo = useWatch({ control: methods.control, name: "tipo" });
+  const compensacion = useWatch({ control: methods.control, name: "compensacion" });
+  const marcasValidas = tieneMarcasDescansoValidas(marcas);
+  const requiereCorregirMarcas = tipo === "TRABAJO_DESCANSO" && !marcasValidas;
+  const tipoOptions = TIPO_DECISION_OPTIONS.filter(({ value }) =>
+    esDescanso
+      ? value === "MARCACIONES" || value === "TRABAJO_DESCANSO"
+      : value !== "TRABAJO_DESCANSO",
+  );
 
-  const onSubmit = (values: ResolverDiaFormDatos) =>
+  const saveDecision = methods.handleSubmit((values) =>
     mutation.mutate(toResolverDiaDto(values, empleadoId, fecha), {
       onSuccess: onClose,
-    });
+    }),
+  );
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (methods.getValues("tipo") === "TRABAJO_DESCANSO" && !marcasValidas) {
+      event.preventDefault();
+      methods.setError("tipo", { type: "manual", message: AVISO_MARCAS_DESCANSO });
+      return;
+    }
+
+    void saveDecision(event);
+  };
 
   return (
     <FormProvider {...methods}>
       <form
-        onSubmit={methods.handleSubmit(onSubmit)}
+        onSubmit={handleSubmit}
         noValidate
         className="grid gap-4"
       >
@@ -117,7 +158,8 @@ function ResolverDiaForm({
             name="tipo"
             label="Qué se resuelve"
             required
-            options={TIPO_DECISION_OPTIONS}
+            options={tipoOptions}
+            description={requiereCorregirMarcas ? AVISO_MARCAS_DESCANSO : undefined}
             placeholder="Selecciona una opción"
             fieldClassName="col-span-full"
           />
@@ -142,6 +184,27 @@ function ResolverDiaForm({
               placeholder="Selecciona una opción"
               fieldClassName="col-span-full"
             />
+          )}
+
+          {tipo === "TRABAJO_DESCANSO" && marcasValidas && (
+            <>
+              <SelectField
+                name="compensacion"
+                label="Cómo se compensa"
+                required
+                options={COMPENSACION_DESCANSO_OPTIONS}
+                description="Si se paga, se reconoce lo trabajado con sobretasa y las horas que pasen la jornada cuentan como horas extra."
+                fieldClassName="col-span-full"
+              />
+              {compensacion === "PAGO" && (
+                <SelectField
+                  name="excepcion"
+                  label="¿Está exceptuado del pago adicional?"
+                  options={EXCEPCION_DESCANSO_OPTIONS}
+                  fieldClassName="col-span-full"
+                />
+              )}
+            </>
           )}
 
           {tipo === "MARCACIONES" && (
@@ -187,6 +250,7 @@ function ResolverDiaForm({
 
         <ModalFormFooter
           isPending={mutation.isPending}
+          disabled={requiereCorregirMarcas}
           submitLabel="Resolver"
         />
       </form>
