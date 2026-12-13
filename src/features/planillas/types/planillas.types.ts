@@ -115,6 +115,18 @@ export interface ErrorGeneracion {
   detalle: string;
 }
 
+/** Colaborador incluido dentro de un grupo de observaciones con el mismo motivo */
+export interface ColaboradorObservacion {
+  empleadoId: string;
+  requiereNovedades: boolean;
+}
+
+/** Observaciones de generación agrupadas bajo un mismo motivo legible */
+export interface ObservacionAgrupada {
+  motivo: string;
+  colaboradores: ColaboradorObservacion[];
+}
+
 /** Resultado global al completar la generación de planillas */
 export type EstadoResultadoGeneracion = "COMPLETADO" | "PARCIAL" | "FALLIDO";
 

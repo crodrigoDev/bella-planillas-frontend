@@ -24,14 +24,15 @@ import { cn } from "@/lib/utils";
 import { useEmpleadosMapa } from "../../hooks/useEmpleadosOpciones";
 import { useTrabajoPlanillas } from "../../hooks/useGenerarPlanillas";
 import type {
+  ColaboradorObservacion,
   ErrorGeneracion,
   EstadoResultadoGeneracion,
+  ObservacionAgrupada,
 } from "../../types/planillas.types";
 import {
+  agruparObservaciones,
   esEstadoTrabajoFinal,
-  formatDetalleObservacion,
   getAvance,
-  requiereRevisarNovedades,
 } from "../../utils/planillas.utils";
 
 interface AvanceGeneracionProps {
@@ -82,7 +83,10 @@ function AvisoCard({
   children,
 }: AvisoCardProps) {
   return (
-    <Card size="sm" className={cn(tone && ["border", TONE_BADGE[tone]])}>
+    <Card
+      size="sm"
+      className={cn("shrink-0", tone && ["border", TONE_BADGE[tone]])}
+    >
       <CardHeader className="flex flex-row items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -102,6 +106,151 @@ function AvisoCard({
   );
 }
 
+interface EnlaceNovedadesProps {
+  periodo: string;
+  empleadoId: string;
+  nombre: string | undefined;
+}
+
+function EnlaceNovedades({
+  periodo,
+  empleadoId,
+  nombre,
+}: EnlaceNovedadesProps) {
+  return (
+    <Link
+      to={buildNovedadesPath({
+        periodo,
+        empleadoId,
+        empleado: nombre,
+      })}
+      className="font-medium text-primary underline-offset-4 hover:underline"
+    >
+      Ver novedades
+    </Link>
+  );
+}
+
+/** Formatea la lista de nombres de un grupo agrupando al final los no identificados */
+const formatNombresGrupo = (
+  colaboradores: readonly ColaboradorObservacion[],
+  nombresPorId: ReadonlyMap<string, string>,
+): string => {
+  const nombres: string[] = [];
+  let sinNombre = 0;
+
+  for (const colaborador of colaboradores) {
+    const nombre = nombresPorId.get(colaborador.empleadoId);
+    if (nombre) {
+      nombres.push(nombre);
+    } else {
+      sinNombre += 1;
+    }
+  }
+
+  if (sinNombre === 0) {
+    return nombres.join(", ");
+  }
+
+  const textoSinNombre =
+    sinNombre === 1
+      ? "1 colaborador no identificado"
+      : `${sinNombre} colaboradores no identificados`;
+
+  return nombres.length > 0
+    ? `${nombres.join(", ")} y ${textoSinNombre}`
+    : textoSinNombre;
+};
+
+interface ObservacionGrupoProps {
+  grupo: ObservacionAgrupada;
+  periodo: string;
+  enlazarNovedades: boolean;
+  nombresPorId: ReadonlyMap<string, string>;
+  cargandoNombres: boolean;
+}
+
+function ObservacionGrupo({
+  grupo,
+  periodo,
+  enlazarNovedades,
+  nombresPorId,
+  cargandoNombres,
+}: ObservacionGrupoProps) {
+  if (grupo.colaboradores.length === 1) {
+    const [colaborador] = grupo.colaboradores;
+    const nombre = nombresPorId.get(colaborador.empleadoId);
+    const conEnlace = enlazarNovedades && colaborador.requiereNovedades;
+
+    return (
+      <li>
+        <span className="font-medium">
+          {nombre ?? "Colaborador no identificado"}
+        </span>{" "}
+        — {grupo.motivo}
+        {conEnlace && (
+          <>
+            {" "}
+            <EnlaceNovedades
+              periodo={periodo}
+              empleadoId={colaborador.empleadoId}
+              nombre={nombre}
+            />
+          </>
+        )}
+      </li>
+    );
+  }
+
+  const conEnlaces =
+    enlazarNovedades &&
+    grupo.colaboradores.some((colaborador) => colaborador.requiereNovedades);
+
+  return (
+    <li className="space-y-1">
+      <p>
+        <span className="font-medium">{grupo.motivo}</span>{" "}
+        <span className="text-muted-foreground">
+          ({grupo.colaboradores.length} colaboradores)
+        </span>
+      </p>
+
+      {cargandoNombres ? (
+        <Skeleton className="h-4 w-48" />
+      ) : conEnlaces ? (
+        <ul className="list-disc space-y-0.5 pl-5 text-muted-foreground">
+          {grupo.colaboradores.map((colaborador, index) => {
+            const nombre = nombresPorId.get(colaborador.empleadoId);
+            const conEnlace = enlazarNovedades && colaborador.requiereNovedades;
+
+            return (
+              <li key={`${colaborador.empleadoId}-${index}`}>
+                <span className="font-medium text-foreground">
+                  {nombre ?? "Colaborador no identificado"}
+                </span>
+                {conEnlace && (
+                  <>
+                    {" — "}
+                    <EnlaceNovedades
+                      periodo={periodo}
+                      empleadoId={colaborador.empleadoId}
+                      nombre={nombre}
+                    />
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-muted-foreground">
+          {formatNombresGrupo(grupo.colaboradores, nombresPorId)}
+        </p>
+      )}
+    </li>
+  );
+}
+
 interface ObservacionesGeneracionProps {
   periodo: string;
   errores: ErrorGeneracion[];
@@ -116,7 +265,8 @@ function ObservacionesGeneracion({
   enlazarNovedades,
 }: ObservacionesGeneracionProps) {
   const [abiertas, setAbiertas] = useState(false);
-  const { nombresPorId } = useEmpleadosMapa();
+  const { nombresPorId, isLoading: cargandoNombres } = useEmpleadosMapa();
+  const grupos = agruparObservaciones(errores);
 
   return (
     <Collapsible
@@ -144,38 +294,22 @@ function ObservacionesGeneracion({
         )}
       </CollapsibleTrigger>
 
-      <CollapsibleContent className="rounded-lg border bg-background p-3 text-foreground">
-        <ul className="space-y-1.5 text-sm">
-          {errores.map((item) => {
-            const nombre = nombresPorId.get(item.empleado_id);
-            const detalle = formatDetalleObservacion(item.detalle);
-            const conEnlace =
-              enlazarNovedades && requiereRevisarNovedades(item.detalle);
-
-            return (
-              <li key={`${item.empleado_id}-${item.detalle}`}>
-                <span className="font-medium">
-                  {nombre ?? "Colaborador no identificado"}
-                </span>{" "}
-                — {detalle}
-                {conEnlace && (
-                  <>
-                    {" "}
-                    <Link
-                      to={buildNovedadesPath({
-                        periodo,
-                        empleadoId: item.empleado_id,
-                        empleado: nombre,
-                      })}
-                      className="font-medium text-primary underline-offset-4 hover:underline"
-                    >
-                      Ver novedades
-                    </Link>
-                  </>
-                )}
-              </li>
-            );
-          })}
+      <CollapsibleContent
+        tabIndex={0}
+        aria-label="Observaciones del cálculo"
+        className="max-h-64 overflow-y-auto rounded-lg border bg-background p-3 text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <ul className="space-y-2 text-sm">
+          {grupos.map((grupo) => (
+            <ObservacionGrupo
+              key={grupo.motivo}
+              grupo={grupo}
+              periodo={periodo}
+              enlazarNovedades={enlazarNovedades}
+              nombresPorId={nombresPorId}
+              cargandoNombres={cargandoNombres}
+            />
+          ))}
         </ul>
         {erroresTruncados && (
           <p className="mt-2 text-xs text-muted-foreground">
@@ -208,7 +342,7 @@ export function AvanceGeneracion({
 
   if (isLoading) {
     return (
-      <Card size="sm">
+      <Card size="sm" className="shrink-0">
         <CardContent className="space-y-2 py-1">
           <Skeleton className="h-5 w-56" />
           <Skeleton className="h-2 w-full" />
@@ -334,7 +468,7 @@ export function AvanceGeneracion({
   if (!errorPasajero) return renderTarjeta();
 
   return (
-    <div className="space-y-1.5">
+    <div className="shrink-0 space-y-1.5">
       <p role="status" className="text-xs text-muted-foreground">
         No pudimos actualizar el avance; seguimos intentando.
       </p>

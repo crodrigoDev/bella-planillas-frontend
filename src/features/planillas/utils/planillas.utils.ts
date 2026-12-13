@@ -2,8 +2,11 @@ import { orDash } from "@/lib/format.utils";
 import type {
   AvanceTrabajo,
   CabeceraPlanilla,
+  ColaboradorObservacion,
+  ErrorGeneracion,
   EstadoPlanilla,
   EstadoTrabajo,
+  ObservacionAgrupada,
   PlanillaDetalle,
   TrabajoPlanillas,
 } from "../types/planillas.types";
@@ -14,7 +17,11 @@ const ESTADOS_TRABAJO_FINALES: readonly EstadoTrabajo[] = [
 ];
 
 const FRASE_NOVEDADES_PENDIENTES = "novedades pendientes";
-const FRASE_DESCANSO_SEMANAL = "descanso semanal";
+const FRASE_FALTA_DESCANSO_SEMANAL = "efecto en el descanso semanal";
+const FRASE_DESCANSO_SEMANAL_DUPLICADO =
+  "una sola determinación aprobada del descanso semanal";
+const FRASE_ASISTENCIA_PENDIENTE =
+  "asistencia aprobada, vigente, completa y sin pendientes";
 
 const CABECERA_VACIA: CabeceraPlanilla = {
   nombre_completo: null,
@@ -132,7 +139,8 @@ export const requiereRevisarNovedades = (detalle: string): boolean => {
 
   return (
     texto.includes(FRASE_NOVEDADES_PENDIENTES) ||
-    texto.includes(FRASE_DESCANSO_SEMANAL)
+    texto.includes(FRASE_FALTA_DESCANSO_SEMANAL) ||
+    texto.includes(FRASE_DESCANSO_SEMANAL_DUPLICADO)
   );
 };
 
@@ -143,9 +151,48 @@ export const requiereRevisarNovedades = (detalle: string): boolean => {
  * Depende del texto que envía el backend porque no envía códigos de error.
  */
 export const formatDetalleObservacion = (detalle: string): string => {
-  if (detalle.toLowerCase().includes(FRASE_DESCANSO_SEMANAL)) {
-    return "Tuvo faltas o días sin goce: registra y aprueba su descuento por descanso semanal (puede ser 0).";
+  const texto = detalle.toLowerCase();
+
+  if (texto.includes(FRASE_FALTA_DESCANSO_SEMANAL)) {
+    return "Faltas o días sin goce sin descuento por descanso semanal aprobado: regístralo en Novedades (puede ser 0).";
+  }
+
+  if (texto.includes(FRASE_DESCANSO_SEMANAL_DUPLICADO)) {
+    return "Más de un descuento por descanso semanal aprobado en el mes: deja solo uno.";
+  }
+
+  if (texto.includes(FRASE_ASISTENCIA_PENDIENTE)) {
+    return "Asistencia del mes sin aprobar o con días por resolver en el Cierre mensual.";
   }
 
   return detalle;
+};
+
+/**
+ * Agrupa las observaciones de generación que comparten el mismo motivo legible
+ */
+export const agruparObservaciones = (
+  errores: readonly ErrorGeneracion[],
+): ObservacionAgrupada[] => {
+  const grupos = new Map<string, ObservacionAgrupada>();
+
+  for (const error of errores) {
+    const motivo = formatDetalleObservacion(error.detalle);
+    const colaborador: ColaboradorObservacion = {
+      empleadoId: error.empleado_id,
+      requiereNovedades: requiereRevisarNovedades(error.detalle),
+    };
+
+    const existente = grupos.get(motivo);
+    if (existente) {
+      existente.colaboradores.push(colaborador);
+    } else {
+      grupos.set(motivo, {
+        motivo,
+        colaboradores: [colaborador],
+      });
+    }
+  }
+
+  return Array.from(grupos.values());
 };
