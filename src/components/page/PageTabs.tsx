@@ -66,7 +66,9 @@ export function PageTabs({ tabs, label }: PageTabsProps) {
     <nav
       ref={listRef}
       aria-label={label}
-      className="relative flex gap-8 overflow-x-auto border-b"
+      // `shrink-0`: con `overflow-x-auto` el min-height automático es 0 y, como flex item
+      // de la columna de la página, la barra se encogía cuando la tabla llenaba el alto.
+      className="relative flex shrink-0 gap-8 overflow-x-auto border-b"
     >
       {tabs.map((tab, index) => (
         <Link
