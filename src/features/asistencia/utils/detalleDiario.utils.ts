@@ -14,6 +14,7 @@ import {
   ESTADOS_DIA_DESCANSO,
   ESTADOS_DIA_SIN_RESOLVER,
   ESTADO_DIA,
+  TIPO_DECISION_OPTIONS,
 } from "../config/asistencia.config";
 import type { DiaAsistencia, MarcaDia, TipoMarca } from "../types/asistencia.types";
 import { esDiaSinJornada, humanizarCodigo } from "./asistencia.utils";
@@ -26,8 +27,8 @@ const ORDEN_MARCAS: TipoMarca[] = [
   "SALIDA",
 ];
 
-/** Comprueba que las marcas del descanso formen una entrada y salida, con o sin refrigerio, en horas distintas y en orden. */
-export const tieneMarcasDescansoValidas = (marcas: readonly MarcaDia[]): boolean => {
+/** Comprueba que las marcas formen una entrada y salida, con o sin refrigerio, en horas distintas y en orden. */
+export const tieneMarcasCompletas = (marcas: readonly MarcaDia[]): boolean => {
   const ordenEsperado = marcas.length === 2 ? ["ENTRADA", "SALIDA"] : ORDEN_MARCAS;
   if (marcas.length !== ordenEsperado.length) return false;
 
@@ -38,6 +39,40 @@ export const tieneMarcasDescansoValidas = (marcas: readonly MarcaDia[]): boolean
       marca.tipo === ordenEsperado[index] &&
       (index === 0 || marca.hora > ordenadas[index - 1].hora),
   );
+};
+
+/** Devuelve las opciones y avisos que corresponden al día que se quiere resolver. */
+export const getOpcionesResolverDia = (dia: DiaAsistencia) => {
+  const esDescanso = ESTADOS_DIA_DESCANSO.includes(dia.estado);
+  const sinMarcas = dia.marcas.length === 0;
+  const marcasCompletas = tieneMarcasCompletas(dia.marcas);
+  const tieneSobretiempo =
+    dia.minutos_extra_observados > 0 ||
+    dia.alertas.includes("SOBRETIEMPO_REQUIERE_REVISION");
+  const opciones = TIPO_DECISION_OPTIONS.filter(({ value }) => {
+    switch (value) {
+      case "MARCACIONES":
+        return true;
+      case "TRABAJO_DESCANSO":
+        return esDescanso;
+      case "AUSENCIA":
+        return !esDescanso && sinMarcas;
+      case "SOBRETIEMPO":
+        return !esDescanso && marcasCompletas && tieneSobretiempo;
+    }
+  });
+
+  const avisos: string[] = [];
+  if (!esDescanso && !sinMarcas && !marcasCompletas)
+    avisos.push(
+      "Las marcaciones de este día están incompletas, repetidas o fuera de orden. Corrígelas para completar la jornada.",
+    );
+  if (dia.alertas.includes("DECISION_DE_AUSENCIA_INCOMPATIBLE_CON_MARCACIONES"))
+    avisos.push(
+      "Este día tiene una ausencia registrada aunque hay marcaciones. Por ahora no se puede quitar desde aquí; pide ayuda al soporte del sistema.",
+    );
+
+  return { opciones, avisos, marcasCompletas };
 };
 
 /** Minutos, o un guion si no hay */

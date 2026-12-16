@@ -24,9 +24,9 @@ import {
   parsePeriodo,
 } from "@/lib/periodo.utils";
 import type { SelectOption } from "@/lib/types/options.types";
-import { ESTADOS_DIA_DESCANSO } from "../config/asistencia.config";
 import { useGenerarResumen } from "../hooks/useAsistenciaActions";
 import { useResumenMes } from "../hooks/useAsistencia";
+import type { DiaAsistencia } from "../types/asistencia.types";
 import { esDiaSinJornada } from "../utils/asistencia.utils";
 import { AvisoJornada } from "./AvisoJornada";
 import { DetalleDiarioTabla } from "./DetalleDiarioTabla";
@@ -46,7 +46,7 @@ type ModalAbierto =
   | { tipo: "resolverResumen" }
   | { tipo: "marcacion" }
   | { tipo: "jornada" }
-  | { tipo: "dia"; fecha: string };
+  | { tipo: "dia"; dia: DiaAsistencia };
 
 interface BotonResumenProps {
   /** Motivo por el que la acción no se puede hacer; null si se puede */
@@ -142,10 +142,10 @@ export function AsistenciaEmpleado({
     if (!open) closeModal();
   };
 
-  const diaParaResolver =
-    modal?.tipo === "dia"
-      ? data?.detalle?.dias.find((dia) => dia.fecha === modal.fecha)
-      : undefined;
+  const handleResolverDia = (fecha: string) => {
+    const dia = data?.detalle?.dias.find((dia) => dia.fecha === fecha);
+    if (dia) setModal({ tipo: "dia", dia });
+  };
   const aprobado = data?.estado === "APROBADO";
   // El backend dice qué acciones se pueden hacer y, si no, por qué
   const acciones = data?.acciones;
@@ -291,7 +291,7 @@ export function AsistenciaEmpleado({
               dias={data.detalle?.dias ?? []}
               jornada={jornadaActual}
               puedeResolver={!soloLectura && !aprobado}
-              onResolver={(fecha) => setModal({ tipo: "dia", fecha })}
+              onResolver={handleResolverDia}
             />
           </div>
         )}
@@ -334,12 +334,7 @@ export function AsistenciaEmpleado({
           <ResolverDiaModal
             empleadoId={empleadoId}
             periodo={periodo}
-            fecha={modal?.tipo === "dia" ? modal.fecha : null}
-            esDescanso={
-              diaParaResolver !== undefined &&
-              ESTADOS_DIA_DESCANSO.includes(diaParaResolver.estado)
-            }
-            marcas={diaParaResolver?.marcas ?? []}
+            dia={modal?.tipo === "dia" ? modal.dia : undefined}
             onClose={closeModal}
           />
         </>

@@ -71,6 +71,9 @@ export const ALERTA_SIN_JORNADA = "JORNADA_HISTORICA_NO_ASIGNADA";
 export const ALERTA_LABELS: Record<string, string> = {
   [ALERTA_SIN_JORNADA]: "Sin jornada asignada",
   AUSENCIA_REQUIERE_VERIFICACION: "La ausencia necesita verificación",
+  DECISION_DE_AUSENCIA_INCOMPATIBLE_CON_MARCACIONES:
+    "Decisión de ausencia incompatible con marcaciones",
+  SOBRETIEMPO_REQUIERE_REVISION: "Sobretiempo requiere revisión",
   SOLICITUD_DE_ASISTENCIA_SIN_FECHAS: "Una solicitud no tiene fechas",
   INCAPACIDAD_MEDICA_REQUIERE_REVISION_DE_SUBSIDIOS:
     "La incapacidad médica requiere revisar subsidios",
@@ -94,12 +97,12 @@ export const TIPO_MARCA_LABELS = Object.fromEntries(
 ) as Record<TipoMarca, string>;
 
 /** Qué se resuelve de un día */
-export const TIPO_DECISION_OPTIONS: SelectOption[] = [
+export const TIPO_DECISION_OPTIONS = [
   { value: "AUSENCIA", label: "Ausencia del día" },
   { value: "MARCACIONES", label: "Corregir marcaciones" },
   { value: "SOBRETIEMPO", label: "Sobretiempo" },
   { value: "TRABAJO_DESCANSO", label: "Trabajo en día de descanso" },
-];
+] as const satisfies readonly SelectOption[];
 
 /** Cómo se compensa un día de descanso trabajado */
 export const COMPENSACION_DESCANSO_OPTIONS: SelectOption[] = [
