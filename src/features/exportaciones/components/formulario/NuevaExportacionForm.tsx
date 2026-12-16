@@ -44,7 +44,7 @@ import {
 import { useColaboradoresBcp } from "../../hooks/useColaboradoresBcp";
 import { useSolicitarExportacion } from "../../hooks/useExportacionActions";
 import {
-  CONCEPTOS_PLAME_VACIOS,
+  CONCEPTOS_PLAME_SUGERIDOS,
   NuevaExportacionFormSchema,
   toSolicitarExportacionDto,
   type NuevaExportacionDatos,
@@ -110,6 +110,17 @@ function ConceptosPlamePlegable({
   open,
   onOpenChange,
 }: ConceptosPlamePlegableProps) {
+  const { setValue } = useFormContext<NuevaExportacionValues>();
+
+  const handleUsarCodigosSugeridos = () => {
+    for (const { campo, codigoSugerido } of CONCEPTOS_PLAME) {
+      setValue(`conceptosPlame.${campo}`, codigoSugerido, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+    }
+  };
+
   return (
     <Collapsible
       open={open}
@@ -129,9 +140,18 @@ function ConceptosPlamePlegable({
 
       <CollapsibleContent className="space-y-4 rounded-lg border bg-muted/30 p-4">
         <p className="text-sm text-muted-foreground">
-          Solo hace falta para los conceptos que tienen monto en el mes; el
-          resto ya tiene su código.
+          Los códigos ya vienen sugeridos. Revisa que coincidan con tu plan
+          contable antes de generar; los demás conceptos ya tienen su código.
         </p>
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={handleUsarCodigosSugeridos}
+        >
+          Usar códigos sugeridos
+        </Button>
 
         <div className="grid gap-4 sm:grid-cols-2">
           {CONCEPTOS_PLAME.map(({ campo, label }) => (
@@ -158,7 +178,7 @@ export function NuevaExportacionForm({
   colaboradores,
   onSolicitada,
 }: NuevaExportacionFormProps) {
-  const [plameAbierto, setPlameAbierto] = useState(false);
+  const [plameAbierto, setPlameAbierto] = useState(true);
   const [seleccionesBcp, setSeleccionesBcp] = useState<
     Record<string, TipoCuentaAbonoBcp | "">
   >({});
@@ -182,7 +202,7 @@ export function NuevaExportacionForm({
       alcance: "TODOS",
       empleadoId: "",
       confirmarMontosPagados: false,
-      conceptosPlame: CONCEPTOS_PLAME_VACIOS,
+      conceptosPlame: CONCEPTOS_PLAME_SUGERIDOS,
       cuentaCargo: "",
       tipoCuentaCargo: "",
       fechaPago: getHoyLimaIsoDate(),
@@ -446,7 +466,7 @@ export function NuevaExportacionForm({
         {tipo === "PLAME" && (
           <FormSection
             title="Opciones de PLAME"
-            description="Confirmación de pago y códigos contables opcionales de la Tabla 22."
+            description="Confirmación de pago y códigos de la Tabla 22."
           >
             <ConfirmacionPagoPlameField />
             <ConceptosPlamePlegable

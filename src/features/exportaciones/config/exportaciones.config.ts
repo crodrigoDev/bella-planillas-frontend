@@ -123,11 +123,20 @@ export const TIPO_ARCHIVO_LABELS: Record<ArchivoExportacion["tipo"], string> = {
   "message/rfc822": "Correo",
 };
 
-/** Conceptos que pueden requerir código de Tabla 22 en PLAME, en el orden de la planilla */
-export const CONCEPTOS_PLAME: readonly {
-  campo: CampoConceptoPlame;
-  label: string;
-}[] = [
+/** Códigos sugeridos de la Tabla 22 para los conceptos de PLAME */
+export const CODIGOS_PLAME_SUGERIDOS: Record<CampoConceptoPlame, string> = {
+  recargo_nocturno: "0309",
+  gratificacion: "0401",
+  bonif_extraordinaria: "0312",
+  bono_extraordinario: "0902",
+  descuento_sin_goce: "0705",
+  descuento_dso: "0705",
+  descuento_autorizado: "0703",
+  descuento_eps: "0706",
+};
+
+/** Etiquetas de los conceptos de PLAME, en el orden de la planilla */
+const ETIQUETAS_CONCEPTOS_PLAME = [
   { campo: "recargo_nocturno", label: "Recargo nocturno" },
   { campo: "gratificacion", label: "Gratificación" },
   {
@@ -139,4 +148,10 @@ export const CONCEPTOS_PLAME: readonly {
   { campo: "descuento_dso", label: "Descuento por descanso semanal" },
   { campo: "descuento_autorizado", label: "Descuento autorizado" },
   { campo: "descuento_eps", label: "EPS" },
-];
+] as const;
+
+/** Conceptos de PLAME con sus etiquetas y códigos sugeridos */
+export const CONCEPTOS_PLAME = ETIQUETAS_CONCEPTOS_PLAME.map((concepto) => ({
+  ...concepto,
+  codigoSugerido: CODIGOS_PLAME_SUGERIDOS[concepto.campo],
+}));

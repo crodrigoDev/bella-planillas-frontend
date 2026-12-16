@@ -2,11 +2,11 @@ import type { SolicitarExportacionDto } from "@jyp/shared-contracts";
 import { z } from "zod";
 
 import { getPeriodoActual } from "@/lib/periodo.utils";
-import { CONCEPTOS_PLAME } from "../config/exportaciones.config";
-import type {
-  CampoConceptoPlame,
-  TipoCuentaAbonoBcp,
-} from "../types/exportaciones.types";
+import {
+  CODIGOS_PLAME_SUGERIDOS,
+  CONCEPTOS_PLAME,
+} from "../config/exportaciones.config";
+import type { TipoCuentaAbonoBcp } from "../types/exportaciones.types";
 import {
   esReferenciaBcpValida,
   getHoyLimaIsoDate,
@@ -24,17 +24,8 @@ const ConceptosPlameSchema = z.object({
   descuento_eps: z.string(),
 });
 
-/** Valores iniciales vacíos para los códigos de la Tabla 22 */
-export const CONCEPTOS_PLAME_VACIOS: Record<CampoConceptoPlame, string> = {
-  recargo_nocturno: "",
-  gratificacion: "",
-  bonif_extraordinaria: "",
-  bono_extraordinario: "",
-  descuento_sin_goce: "",
-  descuento_dso: "",
-  descuento_autorizado: "",
-  descuento_eps: "",
-};
+/** Valores iniciales sugeridos para los códigos de la Tabla 22 */
+export const CONCEPTOS_PLAME_SUGERIDOS = CODIGOS_PLAME_SUGERIDOS;
 
 /**
  * Esquema del formulario para solicitar una exportación mensual
@@ -79,7 +70,7 @@ export const NuevaExportacionFormSchema = z
 
       for (const { campo } of CONCEPTOS_PLAME) {
         const valor = datos.conceptosPlame[campo].trim();
-        if (valor !== "" && !/^\d{4}$/.test(valor)) {
+        if (!/^\d{4}$/.test(valor)) {
           ctx.addIssue({
             code: "custom",
             path: ["conceptosPlame", campo],
@@ -133,35 +124,24 @@ export const NuevaExportacionFormSchema = z
 export type NuevaExportacionDatos = z.output<typeof NuevaExportacionFormSchema>;
 
 /**
- * Arma el DTO de solicitud omitiendo campos opcionales no usados
+ * Arma el DTO de solicitud e incluye siempre los ocho códigos para PLAME
  */
 export const toSolicitarExportacionDto = (
   valores: NuevaExportacionDatos,
   idempotencia: string,
   tiposCuentaAbono?: Record<string, TipoCuentaAbonoBcp>,
 ): SolicitarExportacionDto => {
-  const conceptos: Record<string, string> = {};
-
-  if (valores.tipo === "PLAME") {
-    for (const { campo } of CONCEPTOS_PLAME) {
-      const codigo = valores.conceptosPlame[campo].trim();
-      if (codigo) {
-        conceptos[campo] = codigo;
-      }
-    }
-  }
-
   let configuracion: SolicitarExportacionDto["configuracion"] = {};
 
   if (valores.tipo === "PLAME") {
+    const conceptos = { ...valores.conceptosPlame };
+    for (const { campo } of CONCEPTOS_PLAME) {
+      conceptos[campo] = conceptos[campo].trim();
+    }
+
     configuracion = {
       confirmar_montos_pagados: true,
-      ...(Object.keys(conceptos).length > 0
-        ? {
-            conceptos_plame:
-              conceptos as SolicitarExportacionDto["configuracion"]["conceptos_plame"],
-          }
-        : {}),
+      conceptos_plame: conceptos,
     };
   } else if (valores.tipo === "BCP_HABERES") {
     configuracion = {
