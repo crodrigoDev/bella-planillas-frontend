@@ -16,7 +16,10 @@ import { KpiCard } from "@/features/dashboard/components/KpiCard";
 import { PendingRequests } from "@/features/dashboard/components/PendingRequests";
 import { WeeklyAttendance } from "@/features/dashboard/components/WeeklyAttendance";
 import { useDashboardFilters } from "@/features/dashboard/hooks/useDashboardFilters";
-import { useDashboardRrhh } from "@/features/dashboard/hooks/useDashboardRrhh";
+import {
+  useAsistenciaSemanaRrhh,
+  useDashboardRrhh,
+} from "@/features/dashboard/hooks/useDashboardRrhh";
 import {
   buildKpiDelta,
   formatPorcentaje,
@@ -84,11 +87,15 @@ function DashboardSkeleton() {
 const PERIODO_MINIMO = "1992-01";
 
 function DashboardRrhh() {
-  const { periodo, setPeriodo } = useDashboardFilters();
+  const { periodo, setPeriodo, semana, setSemana, semanaMinima, semanaInicial } =
+    useDashboardFilters();
   const { data, isLoading, isPlaceholderData, error, refetch } =
     useDashboardRrhh(periodo);
+  const semanaQuery = useAsistenciaSemanaRrhh(periodo, semana);
   const periodoDatos = data?.metadata.periodo ?? periodo;
-  const esMesActual = periodoDatos === getPeriodoActual();
+  const periodoActual = getPeriodoActual();
+  const esMesActual = periodoDatos === periodoActual;
+  const periodoAsistencia = semana === undefined ? periodoDatos : periodo;
 
   return (
     <section
@@ -196,9 +203,23 @@ function DashboardRrhh() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <WeeklyAttendance
-                asistencia={data.asistencia_semana}
-                esMesActual={esMesActual}
-                periodo={periodoDatos}
+                asistencia={
+                  (semana ? semanaQuery.data : undefined) ?? data.asistencia_semana
+                }
+                esMesActual={periodoAsistencia === periodoActual}
+                periodo={periodoAsistencia}
+                semana={semana}
+                semanaMinima={semanaMinima}
+                semanaInicial={semanaInicial}
+                onSemanaChange={setSemana}
+                isLoading={
+                  isPlaceholderData || (semana !== undefined && semanaQuery.isLoading)
+                }
+                isPlaceholderData={
+                  semana !== undefined && semanaQuery.isPlaceholderData
+                }
+                error={semana ? semanaQuery.error : null}
+                onRetry={() => semanaQuery.refetch()}
               />
             </div>
             <div className="lg:col-span-5">

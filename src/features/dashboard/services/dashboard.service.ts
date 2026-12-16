@@ -160,12 +160,19 @@ export const dashboardService = {
    * Obtiene el resumen de dotación, asistencia, contratos, cumpleaños y solicitudes del periodo
    *
    * @param periodo - Mes en formato YYYY-MM; si se omite, el servidor usa el mes en curso
+   * @param fechaReferencia - Día de la semana que se quiere consultar
    */
-  getRrhh: async (periodo?: string): Promise<DashboardRrhhResponseDto> => {
+  getRrhh: async (
+    periodo?: string,
+    fechaReferencia?: string,
+  ): Promise<DashboardRrhhResponseDto> => {
     const response = await protectedHttpClient.get<
       ApiResponse<DashboardRrhhResponseDto>
     >("/rrhh/dashboard", {
-      params: periodo ? { periodo } : undefined,
+      params: {
+        periodo,
+        ...(fechaReferencia && { fecha_referencia: fechaReferencia }),
+      },
     });
 
     return response.data.data;

@@ -9,6 +9,8 @@ import { dashboardService } from "../services/dashboard.service";
 export const dashboardKey = {
   all: ROOT_KEYS.dashboard,
   rrhh: (periodo: string) => ["dashboard", "rrhh", periodo] as const,
+  asistenciaSemana: (periodo: string, semana: string | undefined) =>
+    [...ROOT_KEYS.dashboard, "rrhh", periodo, "semana", semana] as const,
 };
 
 /**
@@ -24,5 +26,19 @@ export function useDashboardRrhh(periodo: string) {
     queryKey: dashboardKey.rrhh(periodo),
     queryFn: () => dashboardService.getRrhh(periodo),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Obtiene la asistencia de una semana elegida del periodo */
+export function useAsistenciaSemanaRrhh(
+  periodo: string,
+  semana: string | undefined,
+) {
+  return useQuery({
+    queryKey: dashboardKey.asistenciaSemana(periodo, semana),
+    queryFn: () => dashboardService.getRrhh(periodo, semana),
+    enabled: semana !== undefined,
+    placeholderData: keepPreviousData,
+    select: (data) => data.asistencia_semana,
   });
 }

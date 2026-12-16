@@ -17,20 +17,74 @@ import type {
 export const formatNombreMes = (periodo: string): string =>
   formatPeriodo(periodo).split(" de ")[0];
 
-/**
- * Devuelve las 5 fechas laborables (lunes a viernes) a partir de `desde` en formato YYYY-MM-DD sin desfase horario
- */
-export const getFechasSemana = (desde: string): string[] => {
-  const inicio = parseFechaUtc(desde);
+/** Suma días a una fecha sin cambiarla de zona horaria */
+const sumarDiasUtc = (isoDate: string, dias: number): string => {
+  const fecha = parseFechaUtc(isoDate);
+  fecha.setUTCDate(fecha.getUTCDate() + dias);
 
-  return Array.from({ length: 5 }, (_, offset) => {
-    const fecha = new Date(inicio);
-    fecha.setUTCDate(inicio.getUTCDate() + offset);
-    const mes = String(fecha.getUTCMonth() + 1).padStart(2, "0");
-    const dia = String(fecha.getUTCDate()).padStart(2, "0");
+  return fecha.toISOString().slice(0, 10);
+};
 
-    return `${fecha.getUTCFullYear()}-${mes}-${dia}`;
-  });
+/** Devuelve las siete fechas de la semana, de lunes a domingo, en UTC */
+export const getFechasSemana = (desde: string): string[] =>
+  Array.from({ length: 7 }, (_, offset) => sumarDiasUtc(desde, offset));
+
+/** Devuelve el lunes de la semana que contiene la fecha indicada */
+export const getLunesSemana = (isoDate: string): string => {
+  const dia = parseFechaUtc(isoDate).getUTCDay();
+
+  return sumarDiasUtc(isoDate, -((dia + 6) % 7));
+};
+
+/** Mueve el lunes indicado una o más semanas */
+export const sumarSemanas = (lunes: string, semanas: number): string =>
+  sumarDiasUtc(lunes, semanas * 7);
+
+const fechaLimaFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Lima",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Devuelve la fecha de Lima como YYYY-MM-DD */
+export const getFechaActualLima = (fecha: Date = new Date()): string => {
+  const { year, month, day } = Object.fromEntries(
+    fechaLimaFormatter.formatToParts(fecha).map(({ type, value }) => [
+      type,
+      value,
+    ]),
+  );
+
+  return `${year}-${month}-${day}`;
+};
+
+/** Da el primer lunes del periodo y el lunes de su fecha de corte */
+export const getLimitesSemana = (periodo: string, hoy: string) => {
+  const primerDia = `${periodo}-01`;
+  const finMes = parseFechaUtc(primerDia);
+  finMes.setUTCMonth(finMes.getUTCMonth() + 1, 0);
+  const fechaCorte =
+    periodo === hoy.slice(0, 7) ? hoy : finMes.toISOString().slice(0, 10);
+
+  return {
+    semanaMinima: getLunesSemana(primerDia),
+    semanaInicial: getLunesSemana(fechaCorte),
+  };
+};
+
+/** Lee un lunes válido anterior a la semana inicial y dentro del rango */
+export const parseSemana = (
+  valor: string | null | undefined,
+  { semanaMinima, semanaInicial }: ReturnType<typeof getLimitesSemana>,
+): string | undefined => {
+  if (!valor || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return undefined;
+  if (valor < semanaMinima || valor >= semanaInicial) return undefined;
+
+  const fecha = parseFechaUtc(valor);
+  return fecha.getUTCDay() === 1 && fecha.toISOString().slice(0, 10) === valor
+    ? valor
+    : undefined;
 };
 
 /**
@@ -57,6 +111,15 @@ export const formatDiaMesCorto = (isoDate: string): string =>
       timeZone: "UTC",
     })
     .replace(".", "");
+
+/** Formatea el rango de la semana y repite el mes solo si cambia */
+export const formatRangoSemana = (desde: string, hasta: string): string => {
+  const mismoMes = desde.slice(0, 7) === hasta.slice(0, 7);
+  const inicio =
+    mismoMes ? parseFechaUtc(desde).getUTCDate() : formatDiaMesCorto(desde);
+
+  return `Del ${inicio} al ${formatDiaMesCorto(hasta)}`;
+};
 
 /**
  * Formatea un día y mes numéricos como "15 de noviembre" sin depender de la zona horaria

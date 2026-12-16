@@ -12,11 +12,11 @@ import {
 } from "recharts";
 
 import { ROUTE_PATHS } from "@/app/routes/path";
+import { ErrorAlert } from "@/components/feedback/ErrorAlert";
 import { TONE_DOT } from "@/components/feedback/statusTone.config";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -42,14 +42,24 @@ import {
   formatDiaMesCorto,
   formatDiaSemanaCorto,
   formatPorcentaje,
+  formatRangoSemana,
   getFechasSemana,
 } from "../utils/dashboard.utils";
+import { SelectorSemana } from "./SelectorSemana";
 
 interface WeeklyAttendanceProps {
   asistencia: DashboardRrhhResponseDto["asistencia_semana"];
   esMesActual: boolean;
   /** Periodo mostrado (YYYY-MM), para enlazar con el cierre mensual */
   periodo: string;
+  semana: string | undefined;
+  semanaMinima: string;
+  semanaInicial: string;
+  onSemanaChange: (semana: string | undefined) => void;
+  isLoading: boolean;
+  isPlaceholderData: boolean;
+  error: unknown;
+  onRetry: () => void;
 }
 
 type DiaSemana = DashboardRrhhResponseDto["asistencia_semana"]["dias"][number];
@@ -61,13 +71,13 @@ type EstadoDia =
   | "pendientes";
 
 /**
- * Fila del gráfico: un día laborable.
+ * Fila del gráfico: un día de lunes a domingo.
  * - Con datos: `valor` es el conteo del indicador elegido.
  * - Descanso: día pasado sin colaboradores esperados; no se dibuja pero la curva lo cruza.
  * - Sin datos todavía (futuro o sin resumen): `valor` es `null` y no se dibuja.
  */
 interface FilaDia extends Partial<Omit<DiaSemana, "fecha">> {
-  /** Posición 0 a 4 en el eje X numérico, para poder pintar la banda de cada día */
+  /** Posición 0 a 6 en el eje X numérico, para poder pintar la banda de cada día */
   indice: number;
   fecha: string;
   conDatos: boolean;
@@ -175,16 +185,82 @@ interface EtiquetaDiaProps {
   index?: number;
 }
 
-/**
- * Asistencia de la semana (lunes a viernes) en un gráfico de área con el
- * indicador elegido. Los días sin datos quedan como hueco, no como cero.
- */
+/** Muestra la asistencia semanal y los controles para recorrer el mes */
 export function WeeklyAttendance({
   asistencia,
   esMesActual,
   periodo,
+  semana,
+  semanaMinima,
+  semanaInicial,
+  onSemanaChange,
+  isLoading,
+  isPlaceholderData,
+  error,
+  onRetry,
 }: WeeklyAttendanceProps) {
   const [activeTab, setActiveTab] = useState<IndicadorAsistencia>("puntuales");
+  const semanaOcupada = isLoading || isPlaceholderData;
+
+  return (
+    <Card className="h-full justify-between">
+      <CardHeader className="flex flex-wrap items-start justify-between gap-3 border-b">
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <CalendarCheck2 className="size-4" aria-hidden="true" />
+          </div>
+          <CardTitle>Asistencia de la semana</CardTitle>
+        </div>
+        <SelectorSemana
+          semana={semana ?? semanaInicial}
+          semanaMinima={semanaMinima}
+          semanaInicial={semanaInicial}
+          esMesActual={esMesActual}
+          isLoading={semanaOcupada}
+          onChange={onSemanaChange}
+        />
+      </CardHeader>
+
+      {error ? (
+        <CardContent className="flex-1">
+          <ErrorAlert
+            error={error}
+            title="No se pudo cargar la asistencia de la semana"
+            onRetry={onRetry}
+          />
+        </CardContent>
+      ) : (
+        <ContenidoAsistencia
+          asistencia={asistencia}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          esEstaSemana={esMesActual && semana === undefined}
+          periodo={periodo}
+          isLoading={semanaOcupada}
+        />
+      )}
+    </Card>
+  );
+}
+
+interface ContenidoAsistenciaProps {
+  asistencia: WeeklyAttendanceProps["asistencia"];
+  activeTab: IndicadorAsistencia;
+  onTabChange: (tab: IndicadorAsistencia) => void;
+  esEstaSemana: boolean;
+  periodo: string;
+  isLoading: boolean;
+}
+
+/** Grafica la asistencia de los siete días y muestra los avisos de la semana */
+function ContenidoAsistencia({
+  asistencia,
+  activeTab,
+  onTabChange,
+  esEstaSemana,
+  periodo,
+  isLoading,
+}: ContenidoAsistenciaProps) {
   const gradientId = `asistencia-${useId().replace(/:/g, "")}`;
 
   const {
@@ -244,23 +320,21 @@ export function WeeklyAttendance({
     totalPendientes === 1 ? "asistencia por revisar" : "asistencias por revisar"
   }`;
 
-  return (
-    <Card className="h-full justify-between">
-      <CardHeader className="border-b">
-        <div className="flex items-center gap-2.5">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <CalendarCheck2 className="size-4" aria-hidden="true" />
-          </div>
-          <div>
-            <CardTitle>Asistencia de la semana</CardTitle>
-            <CardDescription className="text-xs">
-              Del {formatDiaMesCorto(desde)} al {formatDiaMesCorto(hasta)}
-            </CardDescription>
-          </div>
-        </div>
-      </CardHeader>
+  const rangoSemana = formatRangoSemana(
+    toDateInput(desde),
+    toDateInput(hasta),
+  ).toLowerCase();
+  const textoSemana = esEstaSemana ? "esta semana" : `la semana ${rangoSemana}`;
 
-      <CardContent className="flex flex-1 flex-col gap-5">
+  return (
+    <>
+      <CardContent
+        aria-busy={isLoading}
+        className={cn(
+          "flex flex-1 flex-col gap-5 transition-opacity",
+          isLoading && "opacity-60",
+        )}
+      >
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
           <div>
             <p className="text-4xl leading-none font-semibold tracking-tight tabular-nums">
@@ -292,7 +366,7 @@ export function WeeklyAttendance({
                 key={tab}
                 type="button"
                 aria-pressed={isSelected}
-                onClick={() => setActiveTab(tab)}
+                onClick={() => onTabChange(tab)}
                 className={cn(
                   "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isSelected
@@ -315,9 +389,9 @@ export function WeeklyAttendance({
           <div className="flex h-60 flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 text-center">
             <div className="space-y-1">
               <p className="font-medium">
-                {esMesActual
+                {esEstaSemana
                   ? "Aún no hay asistencia calculada para esta semana"
-                  : `No hay asistencia calculada en la semana del ${formatDiaMesCorto(desde)} al ${formatDiaMesCorto(hasta)}`}
+                  : `No hay asistencia calculada en ${textoSemana}`}
               </p>
               <p className="text-xs text-muted-foreground">
                 Se muestra cuando se calcula el cierre mensual del mes.
@@ -328,7 +402,7 @@ export function WeeklyAttendance({
         ) : sinLaborables ? (
           <div className="flex h-60 flex-col items-center justify-center rounded-lg border border-dashed px-4 text-center">
             <p className="font-medium">
-              No hubo días laborables en esta semana (feriados o descansos)
+              No hubo días laborables en {textoSemana} (feriados o descansos)
             </p>
           </div>
         ) : porRevisar ? (
@@ -338,7 +412,7 @@ export function WeeklyAttendance({
             </span>
             <div className="space-y-1">
               <p className="font-medium">
-                La asistencia de esta semana aún está por revisar
+                La asistencia de {textoSemana} aún está por revisar
               </p>
               <p className="text-sm text-muted-foreground">
                 {textoPorRevisar}
@@ -374,8 +448,8 @@ export function WeeklyAttendance({
                 <XAxis
                   dataKey="indice"
                   type="number"
-                  domain={[-0.5, 4.5]}
-                  ticks={[0, 1, 2, 3, 4]}
+                  domain={[-0.5, 6.5]}
+                  ticks={[0, 1, 2, 3, 4, 5, 6]}
                   tickLine={false}
                   axisLine={false}
                   interval={0}
@@ -547,10 +621,15 @@ export function WeeklyAttendance({
       </CardContent>
 
       {ultima_actualizacion && (
-        <CardFooter className="bg-transparent py-3 text-xs text-muted-foreground">
+        <CardFooter
+          className={cn(
+            "bg-transparent py-3 text-xs text-muted-foreground transition-opacity",
+            isLoading && "opacity-60",
+          )}
+        >
           Actualizado el {formatFechaHoraLima(ultima_actualizacion)}
         </CardFooter>
       )}
-    </Card>
+    </>
   );
 }
