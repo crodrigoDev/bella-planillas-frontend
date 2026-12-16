@@ -51,7 +51,6 @@ export const REGIMEN_SALUD_OPTIONS: SelectOption[] = [
   { value: "ESSALUD_REGULAR", label: "EsSalud regular" },
   { value: "EPS", label: "EPS" },
   { value: "ESSALUD_Y_EPS", label: "EsSalud y EPS" },
-  { value: "SCTR", label: "SCTR salud y pensión" },
 ];
 
 /** Regímenes de salud que piden los datos de la EPS */
