@@ -6,6 +6,8 @@ import {
 } from "@jyp/shared-contracts";
 import { z } from "zod";
 
+import { getArchivoError } from "@/lib/archivo.utils";
+import { EVIDENCIA_MARCACION } from "../config/asistencia.config";
 import { toFechaHoraLima } from "../utils/asistencia.utils";
 
 const REGEX_FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -21,6 +23,26 @@ const motivo = z
   .min(5, "Explica el motivo en al menos 5 caracteres")
   .max(1000, "El motivo no puede pasar de 1000 caracteres");
 
+const { formatos, maxArchivos, maxBytes, maxNombre } = EVIDENCIA_MARCACION;
+
+const evidencia = z
+  .array(z.file())
+  .max(maxArchivos, "Adjunta un solo archivo.")
+  .superRefine(([file], ctx) => {
+    if (!file) return;
+
+    const message = file.name.length > maxNombre
+      ? `El nombre del archivo no puede pasar de ${maxNombre} caracteres.`
+      : getArchivoError(file, {
+          extensiones: formatos.get(file.type) ?? [],
+          maxBytes,
+          descripcionTipo: "una imagen JPG, JPEG, PNG, WEBP o un PDF",
+        });
+
+    if (message) ctx.addIssue({ code: "custom", message });
+  })
+  .optional();
+
 const marcacionManualCampos = z.object({
   fecha,
   hora,
@@ -31,6 +53,7 @@ const marcacionManualCampos = z.object({
     "SALIDA",
   ]),
   motivo,
+  evidencia,
 });
 
 /** Las marcaciones futuras las rechaza el backend; aquí se avisa antes */

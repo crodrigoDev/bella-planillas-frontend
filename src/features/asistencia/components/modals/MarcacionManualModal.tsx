@@ -120,7 +120,11 @@ function MarcacionManualForm({
         </DialogHeader>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <MarcacionCampos minFecha={rango.inicio} maxFecha={maxFecha} />
+          <MarcacionCampos
+            minFecha={rango.inicio}
+            maxFecha={maxFecha}
+            isPending={mutation.isPending}
+          />
         </div>
 
         {sinJornada && (

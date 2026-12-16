@@ -125,7 +125,10 @@ function RegistrarMarcacionForm({
             onSearchChange={onSearchChange}
             fieldClassName="col-span-full"
           />
-          <MarcacionCampos maxFecha={getTodayIsoDate()} />
+          <MarcacionCampos
+            maxFecha={getTodayIsoDate()}
+            isPending={mutation.isPending}
+          />
         </div>
 
         <ErrorAlert error={mutation.error} />

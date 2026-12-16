@@ -6,6 +6,7 @@ import type {
 import { isAxiosError } from "axios";
 import { protectedHttpClient } from "@/lib/api/protectedHttpClient";
 import type { ApiResponse } from "@/lib/api/types/api.types";
+import { EVIDENCIA_MARCACION } from "../config/asistencia.config";
 import type { ResumenMes, TipoMarca } from "../types/asistencia.types";
 
 /** Marcación manual tal como se envía: la fecha y hora ya llevan la zona de Lima */
@@ -14,7 +15,20 @@ export interface MarcacionManualDto {
   fecha_hora: string;
   tipo_marcacion: TipoMarca;
   motivo: string;
+  evidencia?: File;
 }
+
+const buildMarcacionBody = ({ evidencia, ...campos }: MarcacionManualDto) => {
+  if (!evidencia) return campos;
+
+  const body = new FormData();
+  for (const [nombre, valor] of Object.entries(campos)) {
+    body.append(nombre, valor);
+  }
+  body.append("evidencia", evidencia);
+
+  return body;
+};
 
 /**
  * Agrupa las operaciones de asistencia de un empleado que se comunican al backend
@@ -66,7 +80,11 @@ export const asistenciaService = {
 
   /** Registra una marcación a mano */
   marcar: async (dto: MarcacionManualDto): Promise<void> => {
-    await protectedHttpClient.post("/asistencia/marcacion/web", dto);
+    await protectedHttpClient.post(
+      "/asistencia/marcacion/web",
+      buildMarcacionBody(dto),
+      dto.evidencia ? { timeout: EVIDENCIA_MARCACION.timeoutSubidaMs } : undefined,
+    );
   },
 
   /** Resuelve un día: la ausencia, las marcaciones o el sobretiempo */

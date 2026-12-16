@@ -66,12 +66,14 @@ export const toMarcacionManualDto = (
   values: Pick<MarcacionManualDto, "tipo_marcacion" | "motivo"> & {
     fecha: string;
     hora: string;
+    evidencia?: File[];
   },
 ): MarcacionManualDto => ({
   nro_documento: nroDocumento,
   fecha_hora: toFechaHoraLima(values.fecha, values.hora),
   tipo_marcacion: values.tipo_marcacion,
   motivo: values.motivo,
+  evidencia: values.evidencia?.[0],
 });
 
 /** Convierte un código del backend en texto legible si no hay uno escrito */

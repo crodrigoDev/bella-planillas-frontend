@@ -16,6 +16,8 @@ export interface Marcacion {
   fecha_hora: string;
   tipo_marcacion: TipoMarca;
   metodo: string;
+  tiene_evidencia: boolean;
+  evidencia_nombre: string | null;
 }
 
 /** Tipos de marcación por los que filtra el listado (el backend solo admite estos) */

@@ -69,7 +69,7 @@ export function useMarcacionManual(empleadoId: string, periodo: string) {
     mutationFn: (dto: MarcacionManualDto) => asistenciaService.marcar(dto),
     successMessage: "La marcación se registró correctamente.",
     afterSuccess: () => regenerarResumen(empleadoId, periodo),
-    invalidate: [asistenciaKey.all],
+    invalidate: [marcacionesKey.all, asistenciaKey.all],
   });
 }
 

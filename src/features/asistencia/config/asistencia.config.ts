@@ -139,5 +139,19 @@ export const POLITICA_TOLERANCIA_OPTIONS: SelectOption[] = [
   { value: "EXCESO", label: "Contar solo lo que pasa de la tolerancia" },
 ];
 
+/** Límites del sustento de una marcación manual */
+export const EVIDENCIA_MARCACION = {
+  timeoutSubidaMs: 60_000,
+  maxArchivos: 1,
+  maxBytes: 5 * 1024 * 1024,
+  maxNombre: 150,
+  formatos: new Map<string, readonly string[]>([
+    ["image/jpeg", [".jpg", ".jpeg"]],
+    ["image/png", [".png"]],
+    ["image/webp", [".webp"]],
+    ["application/pdf", [".pdf"]],
+  ]),
+};
+
 /** Zona horaria fija de Lima (sin horario de verano) para las marcaciones manuales */
 export const ZONA_LIMA = "-05:00";

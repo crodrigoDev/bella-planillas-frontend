@@ -1,3 +1,4 @@
+import { leerErrorBlob } from "@/lib/api/apiError.utils";
 import { protectedHttpClient } from "@/lib/api/protectedHttpClient";
 import type {
   ApiResponse,
@@ -39,6 +40,20 @@ export const marcacionesService = {
       items: response.data.data,
       pagination: { total, page, limit, totalPages },
     };
+  },
+
+  descargarEvidencia: async (id: string): Promise<Blob> => {
+    try {
+      const { data } = await protectedHttpClient.get<Blob>(
+        `/asistencia/marcacion/${id}/evidencia`,
+        { responseType: "blob" },
+      );
+
+      return data;
+    } catch (error) {
+      await leerErrorBlob(error);
+      throw error;
+    }
   },
 
   /**

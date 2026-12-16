@@ -1,3 +1,4 @@
+import { EvidenciaMarcacionField } from "./EvidenciaMarcacionField";
 import { SelectField } from "@/components/form/SelectField";
 import { TextField } from "@/components/form/TextField";
 import { TIPO_MARCA_OPTIONS } from "../config/asistencia.config";
@@ -8,6 +9,7 @@ interface MarcacionCamposProps {
   minFecha?: string;
   /** Fecha máxima permitida (YYYY-MM-DD) */
   maxFecha: string;
+  isPending: boolean;
 }
 
 /**
@@ -18,7 +20,7 @@ interface MarcacionCamposProps {
  * un `FormProvider` cuyo formulario tenga los campos de `MarcacionManualFormSchema`
  * y dentro de un contenedor de dos columnas.
  */
-export function MarcacionCampos({ minFecha, maxFecha }: MarcacionCamposProps) {
+export function MarcacionCampos({ minFecha, maxFecha, isPending }: MarcacionCamposProps) {
   return (
     <>
       <TextField
@@ -39,6 +41,7 @@ export function MarcacionCampos({ minFecha, maxFecha }: MarcacionCamposProps) {
         fieldClassName="col-span-full"
       />
       <MotivoField placeholder="Por qué se registra a mano" />
+      <EvidenciaMarcacionField disabled={isPending} />
     </>
   );
 }

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { buildEmpleadoPath } from "@/app/routes/path";
 import type { DataTableFeatures } from "@/components/data-table/dataTable.config";
 import { StatusBadge } from "@/components/feedback/StatusBadge";
+import { VerEvidenciaMarcacion } from "../components/marcaciones/VerEvidenciaMarcacion";
 import type {
   ImportacionMarcacionesError,
   Marcacion,
@@ -64,6 +65,17 @@ export const marcacionesColumns = columnHelper.columns([
       const { label, tone } = getMetodoMarcacion(row.original.metodo);
 
       return <StatusBadge tone={tone}>{label}</StatusBadge>;
+    },
+  }),
+  columnHelper.display({
+    id: "evidencia",
+    header: "Evidencia",
+    cell: ({ row }) => {
+      const { id, tiene_evidencia, evidencia_nombre } = row.original;
+
+      return tiene_evidencia ? (
+        <VerEvidenciaMarcacion id={id} nombre={evidencia_nombre} />
+      ) : null;
     },
   }),
 ]);

@@ -221,7 +221,10 @@ la usa valida tipo y tamaño.
 | --- | --- | --- |
 | `id` | `string` | Para enlazar el `FieldLabel` |
 | `file` | `File \| null` | Archivo elegido |
-| `onChange` | `(file: File \| null) => void` | |
+| `onChange` | `(file: File \| null) => void` | Recibe el archivo al elegirlo o soltarlo |
+| `onMultipleFiles` | `(files: File[]) => void` (opcional) | Recibe todos los archivos al soltar más de uno. Al pasar esta prop, también se reinicia el valor del input después de cada selección para permitir elegir otra vez el mismo archivo |
+| `ref` | `Ref<HTMLInputElement>` (opcional) | Referencia al input oculto, por ejemplo para enfocarlo al mostrar un error |
+| `onBlur` | `FocusEventHandler<HTMLInputElement>` (opcional) | Se ejecuta cuando el input pierde el foco |
 | `accept` | `string?` | Por ejemplo `"application/pdf"` |
 | `hint` | `string?` | Texto pequeño bajo la invitación |
 | `invalid`, `disabled` | `boolean?` | |
