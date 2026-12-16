@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FieldDescription } from "@/components/ui/field";
 import { formatDate } from "@/lib/format.utils";
 import { zodResolverOptions } from "@/lib/zodMessages.utils";
 import {
@@ -20,6 +21,7 @@ import {
   EXCEPCION_DESCANSO_OPTIONS,
   RECONOCER_SOBRETIEMPO_OPTIONS,
   RESULTADO_AUSENCIA_OPTIONS,
+  TIPO_MARCA_LABELS,
 } from "../../config/asistencia.config";
 import { useResolverDia } from "../../hooks/useAsistenciaActions";
 import {
@@ -28,7 +30,11 @@ import {
   type ResolverDiaFormDatos,
 } from "../../schemas/asistencia.schema";
 import type { DiaAsistencia } from "../../types/asistencia.types";
-import { getOpcionesResolverDia } from "../../utils/detalleDiario.utils";
+import {
+  getHorasMarcasDia,
+  getMarcasRepetidas,
+  getOpcionesResolverDia,
+} from "../../utils/detalleDiario.utils";
 import { MotivoField } from "../MotivoField";
 
 const resolver = zodResolver(ResolverDiaFormSchema, zodResolverOptions);
@@ -95,6 +101,7 @@ function ResolverDiaForm({
     // Los campos del tipo que no se eligió dejan de validarse y de enviarse
     shouldUnregister: true,
     defaultValues: {
+      ...getHorasMarcasDia(dia.marcas),
       excepcion: "NO",
       tipo: opciones.length === 1 ? opciones[0].value : undefined,
     },
@@ -102,6 +109,9 @@ function ResolverDiaForm({
 
   const tipo = useWatch({ control: methods.control, name: "tipo" });
   const compensacion = useWatch({ control: methods.control, name: "compensacion" });
+  const marcasRepetidas = getMarcasRepetidas(dia.marcas)
+    .map(({ tipo, hora }) => `${TIPO_MARCA_LABELS[tipo]} ${hora}`)
+    .join(", ");
   const requiereCorregirMarcas = tipo === "TRABAJO_DESCANSO" && !marcasCompletas;
   const descripcionTipo = requiereCorregirMarcas
     ? [...avisos, AVISO_MARCAS_DESCANSO].join(" ")
@@ -226,6 +236,17 @@ function ResolverDiaForm({
                 optional
                 type="time"
               />
+              <FieldDescription className="col-span-full">
+                Vienen las marcaciones actuales del día. Cambia solo las que
+                estén mal; si dejas una vacía, se quita del día.
+              </FieldDescription>
+              {marcasRepetidas && (
+                <FieldDescription className="col-span-full">
+                  Hay marcaciones repetidas: {marcasRepetidas}. Si corresponden
+                  a otra marca (por ejemplo, el regreso del almuerzo),
+                  escríbelas en su campo; si no, se quitarán del día.
+                </FieldDescription>
+              )}
             </>
           )}
 

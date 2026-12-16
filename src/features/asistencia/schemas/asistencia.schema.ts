@@ -173,14 +173,31 @@ export const ResolverDiaFormSchema = z
       });
 
     if (datos.tipo === "MARCACIONES") {
-      const llenas = [
-        datos.hora_entrada,
-        datos.hora_salida_almuerzo,
-        datos.hora_entrada_almuerzo,
-        datos.hora_salida,
-      ].filter(Boolean);
+      const camposHora = [
+        "hora_entrada",
+        "hora_salida_almuerzo",
+        "hora_entrada_almuerzo",
+        "hora_salida",
+      ] as const;
+      let totalLlenas = 0;
+      let horaAnterior: string | undefined;
 
-      if (llenas.length < 2)
+      for (const campo of camposHora) {
+        const horaActual = datos[campo];
+        if (!horaActual) continue;
+        totalLlenas++;
+        if (!REGEX_HORA.test(horaActual)) continue;
+
+        if (horaAnterior !== undefined && horaActual <= horaAnterior)
+          ctx.addIssue({
+            code: "custom",
+            path: [campo],
+            message: "Esta hora debe ser posterior a la anterior",
+          });
+        horaAnterior = horaActual;
+      }
+
+      if (totalLlenas < 2)
         ctx.addIssue({
           code: "custom",
           path: ["hora_entrada"],

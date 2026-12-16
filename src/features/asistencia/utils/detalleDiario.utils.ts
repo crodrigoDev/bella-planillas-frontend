@@ -27,6 +27,29 @@ const ORDEN_MARCAS: TipoMarca[] = [
   "SALIDA",
 ];
 
+/** Obtiene la primera hora registrada de cada tipo de marcación. */
+export const getHorasMarcasDia = (marcas: readonly MarcaDia[]) => {
+  const getHora = (tipo: TipoMarca) =>
+    marcas.find((marca) => marca.tipo === tipo)?.hora;
+
+  return {
+    hora_entrada: getHora("ENTRADA"),
+    hora_salida_almuerzo: getHora("SALIDA_ALMUERZO"),
+    hora_entrada_almuerzo: getHora("ENTRADA_ALMUERZO"),
+    hora_salida: getHora("SALIDA"),
+  };
+};
+
+/** Devuelve las marcaciones que quedan fuera al precargar la primera de cada tipo. */
+export const getMarcasRepetidas = (marcas: readonly MarcaDia[]) => {
+  const tiposVistos = new Set<TipoMarca>();
+  return marcas.filter(({ tipo }) => {
+    if (tiposVistos.has(tipo)) return true;
+    tiposVistos.add(tipo);
+    return false;
+  });
+};
+
 /** Comprueba que las marcas formen una entrada y salida, con o sin refrigerio, en horas distintas y en orden. */
 export const tieneMarcasCompletas = (marcas: readonly MarcaDia[]): boolean => {
   const ordenEsperado = marcas.length === 2 ? ["ENTRADA", "SALIDA"] : ORDEN_MARCAS;
